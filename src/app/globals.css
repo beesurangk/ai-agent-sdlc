@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 :root {
+  /* The storefront is light-only — there is no dark token set. Say so, or
+     the browser renders form controls, scrollbars and any CSS light-dark()
+     value in dark mode for anyone whose OS is set that way. */
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #1a1a1a;
 }
