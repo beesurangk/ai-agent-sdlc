@@ -42,3 +42,6 @@ next-env.d.ts
 
 # project planning (local only)
 /PLAN.md
+
+*storybook.log
+storybook-static
