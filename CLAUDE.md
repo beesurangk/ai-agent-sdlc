@@ -63,7 +63,12 @@ Note the naming mismatch: DESIGN.md calls the accent `primary`, while the CSS va
 
 `PLAN.md` is a phased build plan for the store, written in Thai. Consult it for scope and sequencing questions; it covers phases from research through MVP and is not code documentation.
 
-`hello.js` is a leftover scratch file unrelated to the app.
+## Git
+
+Never add attribution trailers to commits or pull requests. No `Co-Authored-By:`
+lines, no "Generated with Claude Code" footers, no tool mentions in the message
+body. Commits are authored by the repository owner alone. Write the message as
+plain description of the change and nothing else.
 
 ## Note
 
