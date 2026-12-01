@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #1a1a1a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  /* Farmart brand palette */
+  --color-brand: #f8b133;
+  --color-brand-dark: #e09b1c;
+  --color-brand-soft: #fdf3dd;
+  --color-ink: #1f2024;
+  --color-muted: #7a7d85;
+  --color-line: #e8e9ec;
+  --color-sale: #e4452c;
+  --color-surface: #f6f6f6;
+  --color-scrim: rgb(31 32 36 / 0.55);
+
+  /* elevation */
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-card-hover: 0 8px 24px rgb(0 0 0 / 0.08);
+  --shadow-menu: 0 10px 15px rgb(0 0 0 / 0.1);
+  --shadow-dialog: 0 20px 40px rgb(0 0 0 / 0.16);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* Hide scrollbars on the horizontal product rails */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
