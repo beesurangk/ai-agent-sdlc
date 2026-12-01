@@ -15,9 +15,14 @@ npm run storybook        # Storybook at http://localhost:6006
 npm run build-storybook  # static Storybook into storybook-static/ (gitignored)
 ```
 
-`npm run build` plus `npm run lint` is the verification loop; the build fails on
-type errors, so there is no separate `tsc` script. There is no test runner
-beyond Storybook's, which has no stories to run yet.
+The verification loop is `npm run build`, then `npm run lint`, then
+`npx vitest --project storybook run`. The build fails on type errors, so there
+is no separate `tsc` script.
+
+There are no unit tests. The vitest run is Storybook's own integration: it
+renders every story in a headless browser and fails on a render error, so it
+catches a broken component without anyone writing an assertion. Treat a new
+component's story as its test.
 
 ## Stack
 
@@ -60,11 +65,43 @@ Note the naming mismatch: DESIGN.md calls the accent `primary`, while the CSS va
 | `src/components/product/` | product detail — `ProductGallery`, `ProductInfoTabs`, `ProductPurchase` |
 | `src/components/overlay/` | `Dialog` and the `DialogDemo` specimen |
 
-One component per file. The folders are also where each component's Storybook file will sit, beside the component it documents.
+One component per file, with its `*.stories.tsx` next to it. The folder names match the Storybook sidebar groups, so a component's docs are always findable from its path.
 
-Prefer composing the primitives over writing new card or header markup. Import them from the barrel — `@/components/ui` re-exports all six, so consumers need one import line — but have the primitives import each other by specific file (`@/components/ui/stars`) to keep the barrel out of the dependency graph where it would be circular.
+Prefer composing the primitives over writing new card or header markup. Import them from the barrel — `@/components/ui` re-exports all six, so consumers need one import line — but have a primitive's own story and its siblings import the specific file (`@/components/ui/stars`) to keep the barrel out of the dependency graph where it would be circular.
 
 **`Dialog`** (`src/components/overlay/dialog.tsx`) is the only overlay. Its behaviour is part of the spec — Escape and scrim click close, focus is trapped and restored, body scroll locks — so use it rather than hand-rolling a modal. It is also the only component with a documented `focus-visible` ring.
+
+## Storybook
+
+Storybook 10 on the `@storybook/nextjs-vite` framework. Config is
+`.storybook/main.ts` and `.storybook/preview.tsx`.
+
+**Every component has a `*.stories.tsx` beside it**, and every story file sets
+`tags: ["autodocs"]` so each component gets a generated Docs page. A story file
+carries three layers of documentation, all of which a new component is expected
+to supply:
+
+- `parameters.docs.description.component` — the long-form page: what the
+  component is for, why it is built the way it is, and any known gaps.
+- `argTypes` — one `description` per prop, plus the control and default.
+- `parameters.docs.description.story` — what each individual story demonstrates.
+
+**Story titles mirror the folder**: `Primitives/*` for `ui/`, `Storefront/*`,
+`Product/*`, `Overlay/*`. Keep them in step when moving a file.
+
+**Tailwind needs wiring that Next does not.** The app builds CSS through
+`@tailwindcss/turbopack`; Storybook runs on Vite, so `main.ts` adds
+`@tailwindcss/vite` in `viteFinal` and `preview.tsx` imports
+`src/app/globals.css`. Without both, every story renders unstyled.
+
+**`storybook-static/` is build output** — gitignored, and in `globalIgnores` in
+`eslint.config.mjs` because linting minified bundles produces hundreds of
+errors.
+
+**Storybook and `/design` overlap on purpose.** `/design` is the in-app living
+design system and renders from `design-tokens.ts`; Storybook is the per-component
+workbench with the written rationale. A new component needs a `<Specimen>` on
+`/design` *and* a story file.
 
 ## Conventions this codebase already follows
 
