@@ -51,12 +51,19 @@ Note the naming mismatch: DESIGN.md calls the accent `primary`, while the CSS va
 - `/` — the storefront. `src/app/page.tsx` renders `SiteHeader` + `StorefrontBands`; the bands themselves live in `src/components/storefront/`.
 - `/design` — the living design system. It renders from `design-tokens.ts` and mounts the *real* components as specimens, so a component change shows up here automatically. Add a `<Specimen>` whenever you add a component.
 - `/product/[id]` — product detail, prerendered for every id via `generateStaticParams`.
+- `/overview` — the UI flow map. A React Flow canvas of every route and the links between them, drawn from `src/lib/site-map.ts`. Each node is the **real page**, scaled down — not a mock-up.
+
+When you add a route here, work through `## Adding or changing a route` — `/overview` does not update itself.
+
+`/design` and `/overview` have **no inbound link from anywhere in the app** — they are reachable only by typing the URL. That is deliberate: both are developer tooling, not storefront pages. `/overview` says so about itself.
 
 **Server/client split.** Components are server components by default. Interactivity is pushed into the smallest possible client leaf (`ui/product-card-actions.tsx`, `storefront/tabbed-products.tsx`, `overlay/dialog.tsx`, `product/product-purchase.tsx`, `product/product-info-tabs.tsx`, `product/product-gallery.tsx`) so cards, headers and page shells stay on the server. When adding state to something server-rendered, extract the stateful part rather than marking the whole file `"use client"`.
 
 **Route bodies live in components, not in the route file.** `src/app/page.tsx`, `src/app/product/[id]/page.tsx` and `src/app/design/page.tsx` each hold only their metadata, params and data lookups, then render one component: `StorefrontBands`, `ProductDetailBody` or `DesignSystemBody`.
 
-That keeps a page's markup mountable outside its own route, so a story or another page can render the real thing rather than a copy of it. The `/overview` map relies on it.
+That split exists so `/overview` can mount the real page inside a scaled preview frame instead of a drawing of it. Keep it: putting markup back into a route file means the map silently stops matching the site. `/overview` itself is the exception — `OverviewPreview` is hand-drawn, because a `UiFlow` inside a `UiFlow` node recurses forever.
+
+**`src/lib/site-map.ts`** is the route graph behind `/overview`: every route, and every link between them with the `file:line` that creates it. It is hand-maintained on purpose — Next.js can list the routes it builds, but nothing can tell you that a link renders as `href="#"` and goes nowhere, which is half of what the page exists to show. Update it when you add a route or change a link; the citations are there so it can be re-checked against the source.
 
 **`src/lib/data.ts`** holds all mock catalogue data and the `getProduct` / `getRelatedProducts` lookups. Products are keyed by id prefix (`ts-`, `bs-`, `jl-`) for the three homepage rails. There is no backend.
 
@@ -68,6 +75,7 @@ That keeps a page's markup mountable outside its own route, so a story or anothe
 | `src/components/storefront/` | the homepage bands — `Hero`, `SiteHeader`, `BrowseByCategory`, `FeaturedBrands`, `TopSaverToday`, `TabbedProducts` |
 | `src/components/product/` | product detail — `ProductGallery`, `ProductInfoTabs`, `ProductPurchase` |
 | `src/components/overlay/` | `Dialog` and the `DialogDemo` specimen |
+| `src/components/overview/` | the `/overview` route map — `UiFlow`, `PageNode`, `PageFrame`, the page previews, `SelfLoopEdge` |
 | `src/components/design/` | `DesignSystemBody`, the whole `/design` page |
 
 One component per file, with its `*.stories.tsx` next to it. The folder names match the Storybook sidebar groups, so a component's docs are always findable from its path.
@@ -107,6 +115,50 @@ errors.
 design system and renders from `design-tokens.ts`; Storybook is the per-component
 workbench with the written rationale. A new component needs a `<Specimen>` on
 `/design` *and* a story file.
+
+## Adding or changing a route
+
+**A route is not done until `/overview` shows it.** The map is hand-maintained,
+nothing fails the build when it drifts, and a stale map is worse than no map —
+so this list is the contract, not a suggestion. It also applies when you only
+*change a link*: a new `href`, a removed one, or an `href="#"` that finally
+gets a destination.
+
+Work through it in order:
+
+1. **Route file** — `src/app/<path>/page.tsx` holds metadata, params, data
+   lookups and nothing else. A dynamic route ships `generateStaticParams` so it
+   prerenders.
+2. **Body component** — the markup goes in `src/components/<domain>/`, exported
+   as one component the route renders. This is what lets `/overview` mount the
+   real page; see *Route bodies live in components*.
+3. **Node** — add an entry to `routeNodes` in `src/lib/site-map.ts`: `id`,
+   `path`, `label`, `kind`, `file`, `pages`, `mounts`, `blurb`, `position`, and
+   `orphan: true` if nothing in the app links to it.
+4. **Preview** — add a component to
+   `src/components/overview/page-previews.tsx` that renders the real body, and
+   register it in the `previews` record **under the same key as the node's
+   `id`**. A mismatch is silent: the node renders with an empty frame.
+5. **Edges, both directions** — add a `routeEdges` entry for every link *out of*
+   the new page and every link *into* it, each with `origins` as `file:line`.
+   Flag them: `dead` for `href="#"`, `backLink` for a link back up the chain,
+   `selfLoop` for a route pointing at itself.
+6. **Re-check the neighbours** — a new page almost always adds an inbound edge
+   to an existing node, and may make an `orphan` node reachable. Fix the nodes
+   you did not add.
+7. **Position** — nodes are 360px wide and roughly 360px tall. Pick coordinates
+   that do not overlap; `site-map.ts` has the current layout.
+8. **Story** — `*.stories.tsx` beside the body component, with `autodocs` and
+   the three documentation layers. See `## Storybook`.
+9. **Docs** — add the route to the **Routes** list in this file.
+
+Then run the full loop: `npm run build`, `npm run lint`,
+`npx vitest --project storybook run`.
+
+Two things that will not catch a stale map for you: the build does not read
+`site-map.ts` against the router, and no test asserts the two agree. The
+`file:line` citations on every edge exist so a human can re-check the map
+against the source in a few minutes.
 
 ## Conventions this codebase already follows
 
