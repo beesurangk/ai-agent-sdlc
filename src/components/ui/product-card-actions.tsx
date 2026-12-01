@@ -7,7 +7,7 @@ import {
   Dialog,
   DialogPrimaryAction,
   DialogSecondaryAction,
-} from "@/components/dialog";
+} from "@/components/overlay/dialog";
 
 /**
  * The footer of `product-card-featured`: quantity stepper, running total and

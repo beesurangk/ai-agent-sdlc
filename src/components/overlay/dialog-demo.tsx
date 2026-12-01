@@ -5,7 +5,7 @@ import {
   Dialog,
   DialogPrimaryAction,
   DialogSecondaryAction,
-} from "@/components/dialog";
+} from "@/components/overlay/dialog";
 
 type Variant = "default" | "danger" | "form";
 

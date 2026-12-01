@@ -6,7 +6,7 @@ import {
   Dialog,
   DialogPrimaryAction,
   DialogSecondaryAction,
-} from "@/components/dialog";
+} from "@/components/overlay/dialog";
 
 export function ProductPurchase({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1);

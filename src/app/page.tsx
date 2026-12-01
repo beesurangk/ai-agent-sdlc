@@ -1,9 +1,9 @@
-import { SiteHeader } from "@/components/site-header";
-import { Hero } from "@/components/hero";
-import { BrowseByCategory } from "@/components/browse-by-category";
-import { FeaturedBrands } from "@/components/featured-brands";
-import { TopSaverToday } from "@/components/top-saver-today";
-import { TabbedProducts } from "@/components/tabbed-products";
+import { SiteHeader } from "@/components/storefront/site-header";
+import { Hero } from "@/components/storefront/hero";
+import { BrowseByCategory } from "@/components/storefront/browse-by-category";
+import { FeaturedBrands } from "@/components/storefront/featured-brands";
+import { TopSaverToday } from "@/components/storefront/top-saver-today";
+import { TabbedProducts } from "@/components/storefront/tabbed-products";
 import { bestSellerTabs, bestSellers, justLanding } from "@/lib/data";
 
 export default function Home() {

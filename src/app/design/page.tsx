@@ -20,7 +20,7 @@ import {
   typography,
 } from "@/lib/design-tokens";
 import { categories, topSavers } from "@/lib/data";
-import { DialogDemo } from "@/components/dialog-demo";
+import { DialogDemo } from "@/components/overlay/dialog-demo";
 import { ArrowButtons, ProductCard, SectionHeader, Stars } from "@/components/ui";
 
 export const metadata: Metadata = {

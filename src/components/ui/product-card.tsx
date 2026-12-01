@@ -1,83 +1,9 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { Product } from "@/lib/data";
-import { ProductCardActions } from "@/components/product-card-actions";
-
-export function Stars({ value = 5 }: { value?: number }) {
-  return (
-    <span className="text-[11px] leading-none tracking-tight text-brand">
-      {"★★★★★".slice(0, value)}
-      <span className="text-line">{"★★★★★".slice(value)}</span>
-    </span>
-  );
-}
-
-export function ArrowButtons() {
-  return (
-    <div className="flex items-center gap-1.5">
-      {["‹", "›"].map((glyph, i) => (
-        <button
-          key={glyph}
-          type="button"
-          aria-label={i === 0 ? "Previous" : "Next"}
-          className={`flex h-7 w-7 items-center justify-center rounded-full border border-line text-sm transition-colors ${
-            i === 1
-              ? "bg-brand border-brand text-white hover:bg-brand-dark"
-              : "text-muted hover:border-brand hover:text-brand"
-          }`}
-        >
-          {glyph}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-export function SectionHeader({
-  title,
-  linkLabel = "All Offers",
-  children,
-}: {
-  title: string;
-  linkLabel?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-      <h2 className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
-        {title}
-      </h2>
-      <a
-        href="#"
-        className="text-xs font-medium text-muted underline-offset-4 hover:text-brand hover:underline"
-      >
-        {linkLabel} ›
-      </a>
-      {children}
-      <div className="ml-auto hidden sm:block">
-        <ArrowButtons />
-      </div>
-    </div>
-  );
-}
-
-export function Thumb({
-  emoji,
-  className = "",
-}: {
-  emoji: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`flex items-center justify-center rounded-lg bg-surface ${className}`}
-    >
-      <span className="text-4xl select-none" aria-hidden>
-        {emoji}
-      </span>
-    </div>
-  );
-}
+import { ProductCardActions } from "@/components/ui/product-card-actions";
+import { Stars } from "@/components/ui/stars";
+import { Thumb } from "@/components/ui/thumb";
 
 export function ProductCard({
   product,

@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SiteHeader } from "@/components/site-header";
-import { ProductGallery } from "@/components/product-gallery";
-import { ProductPurchase } from "@/components/product-purchase";
-import { ProductInfoTabs } from "@/components/product-info-tabs";
+import { SiteHeader } from "@/components/storefront/site-header";
+import { ProductGallery } from "@/components/product/product-gallery";
+import { ProductPurchase } from "@/components/product/product-purchase";
+import { ProductInfoTabs } from "@/components/product/product-info-tabs";
 import { ProductCard, SectionHeader, Stars } from "@/components/ui";
 import {
   allProducts,

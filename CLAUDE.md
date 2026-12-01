@@ -7,13 +7,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-npm run dev     # dev server at http://localhost:3000
-npm run build   # production build — also runs the TypeScript check
-npm run lint    # eslint (flat config, eslint-config-next)
-npm start       # serve the production build
+npm run dev              # dev server at http://localhost:3000
+npm run build            # production build — also runs the TypeScript check
+npm run lint             # eslint (flat config, eslint-config-next + eslint-plugin-storybook)
+npm start                # serve the production build
+npm run storybook        # Storybook at http://localhost:6006
+npm run build-storybook  # static Storybook into storybook-static/ (gitignored)
 ```
 
-There is no test runner configured. `npm run build` plus `npm run lint` is the full verification loop; the build fails on type errors, so there is no separate `tsc` script.
+`npm run build` plus `npm run lint` is the verification loop; the build fails on
+type errors, so there is no separate `tsc` script. There is no test runner
+beyond Storybook's, which has no stories to run yet.
 
 ## Stack
 
@@ -43,13 +47,24 @@ Note the naming mismatch: DESIGN.md calls the accent `primary`, while the CSS va
 - `/design` — the living design system. It renders from `design-tokens.ts` and mounts the *real* components as specimens, so a component change shows up here automatically. Add a `<Specimen>` whenever you add a component.
 - `/product/[id]` — product detail, prerendered for every id via `generateStaticParams`.
 
-**Server/client split.** Components are server components by default. Interactivity is pushed into the smallest possible client leaf (`product-card-actions.tsx`, `tabbed-products.tsx`, `dialog.tsx`, `product-purchase.tsx`) so cards, headers and page shells stay on the server. When adding state to something server-rendered, extract the stateful part rather than marking the whole file `"use client"`.
+**Server/client split.** Components are server components by default. Interactivity is pushed into the smallest possible client leaf (`ui/product-card-actions.tsx`, `storefront/tabbed-products.tsx`, `overlay/dialog.tsx`, `product/product-purchase.tsx`, `product/product-info-tabs.tsx`, `product/product-gallery.tsx`) so cards, headers and page shells stay on the server. When adding state to something server-rendered, extract the stateful part rather than marking the whole file `"use client"`.
 
 **`src/lib/data.ts`** holds all mock catalogue data and the `getProduct` / `getRelatedProducts` lookups. Products are keyed by id prefix (`ts-`, `bs-`, `jl-`) for the three homepage rails. There is no backend.
 
-**`src/components/ui.tsx`** is the shared primitive set — `ProductCard`, `SectionHeader`, `Stars`, `Thumb`, `ArrowButtons`. Prefer composing these over writing new card or header markup.
+**Components are grouped by domain**, each one sitting beside its Storybook file:
 
-**`Dialog`** (`src/components/dialog.tsx`) is the only overlay. Its behaviour is part of the spec — Escape and scrim click close, focus is trapped and restored, body scroll locks — so use it rather than hand-rolling a modal. It is also the only component with a documented `focus-visible` ring.
+| Folder | Holds |
+| --- | --- |
+| `src/components/ui/` | the shared primitive set — `ProductCard`, `ProductCardActions`, `SectionHeader`, `Stars`, `Thumb`, `ArrowButtons` |
+| `src/components/storefront/` | the homepage bands — `Hero`, `SiteHeader`, `BrowseByCategory`, `FeaturedBrands`, `TopSaverToday`, `TabbedProducts` |
+| `src/components/product/` | product detail — `ProductGallery`, `ProductInfoTabs`, `ProductPurchase` |
+| `src/components/overlay/` | `Dialog` and the `DialogDemo` specimen |
+
+One component per file. The folders are also where each component's Storybook file will sit, beside the component it documents.
+
+Prefer composing the primitives over writing new card or header markup. Import them from the barrel — `@/components/ui` re-exports all six, so consumers need one import line — but have the primitives import each other by specific file (`@/components/ui/stars`) to keep the barrel out of the dependency graph where it would be circular.
+
+**`Dialog`** (`src/components/overlay/dialog.tsx`) is the only overlay. Its behaviour is part of the spec — Escape and scrim click close, focus is trapped and restored, body scroll locks — so use it rather than hand-rolling a modal. It is also the only component with a documented `focus-visible` ring.
 
 ## Conventions this codebase already follows
 
