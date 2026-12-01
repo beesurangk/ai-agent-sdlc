@@ -48,11 +48,15 @@ Note the naming mismatch: DESIGN.md calls the accent `primary`, while the CSS va
 
 **Routes**
 
-- `/` — the storefront, assembled in `src/app/page.tsx` from band components in `src/components/`.
+- `/` — the storefront. `src/app/page.tsx` renders `SiteHeader` + `StorefrontBands`; the bands themselves live in `src/components/storefront/`.
 - `/design` — the living design system. It renders from `design-tokens.ts` and mounts the *real* components as specimens, so a component change shows up here automatically. Add a `<Specimen>` whenever you add a component.
 - `/product/[id]` — product detail, prerendered for every id via `generateStaticParams`.
 
 **Server/client split.** Components are server components by default. Interactivity is pushed into the smallest possible client leaf (`ui/product-card-actions.tsx`, `storefront/tabbed-products.tsx`, `overlay/dialog.tsx`, `product/product-purchase.tsx`, `product/product-info-tabs.tsx`, `product/product-gallery.tsx`) so cards, headers and page shells stay on the server. When adding state to something server-rendered, extract the stateful part rather than marking the whole file `"use client"`.
+
+**Route bodies live in components, not in the route file.** `src/app/page.tsx`, `src/app/product/[id]/page.tsx` and `src/app/design/page.tsx` each hold only their metadata, params and data lookups, then render one component: `StorefrontBands`, `ProductDetailBody` or `DesignSystemBody`.
+
+That keeps a page's markup mountable outside its own route, so a story or another page can render the real thing rather than a copy of it. The `/overview` map relies on it.
 
 **`src/lib/data.ts`** holds all mock catalogue data and the `getProduct` / `getRelatedProducts` lookups. Products are keyed by id prefix (`ts-`, `bs-`, `jl-`) for the three homepage rails. There is no backend.
 
@@ -64,6 +68,7 @@ Note the naming mismatch: DESIGN.md calls the accent `primary`, while the CSS va
 | `src/components/storefront/` | the homepage bands — `Hero`, `SiteHeader`, `BrowseByCategory`, `FeaturedBrands`, `TopSaverToday`, `TabbedProducts` |
 | `src/components/product/` | product detail — `ProductGallery`, `ProductInfoTabs`, `ProductPurchase` |
 | `src/components/overlay/` | `Dialog` and the `DialogDemo` specimen |
+| `src/components/design/` | `DesignSystemBody`, the whole `/design` page |
 
 One component per file, with its `*.stories.tsx` next to it. The folder names match the Storybook sidebar groups, so a component's docs are always findable from its path.
 
