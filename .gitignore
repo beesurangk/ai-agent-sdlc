@@ -45,3 +45,6 @@ next-env.d.ts
 
 *storybook.log
 storybook-static
+
+# installed agent skills (vendored; reinstall with `npx impeccable install`)
+/.claude/
