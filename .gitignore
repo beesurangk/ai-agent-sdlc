@@ -46,5 +46,14 @@ next-env.d.ts
 *storybook.log
 storybook-static
 
-# installed agent skills (vendored; reinstall with `npx impeccable install`)
-/.claude/
+# installed agent skills (vendored; reinstall with `npx impeccable install`),
+# except the ones this repo authors
+/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/onboard/
+
+# test report output (regenerate with `npm run test:report`)
+/public/test-report.json
+/public/test-coverage/
+/reports/

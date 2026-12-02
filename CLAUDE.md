@@ -11,6 +11,9 @@ npm run db:seed          # (re)build the SQLite catalogue from src/lib/data.ts
 npm run dev              # dev server at http://localhost:3000 (seeds first)
 npm run build            # production build — seeds first, also runs the TypeScript check
 npm run lint             # eslint (flat config, eslint-config-next + eslint-plugin-storybook)
+npm test                 # vitest, both projects: backend + storybook
+npm run test:report      # same run, plus coverage, written out for the report pages
+npm run test:report:pdf  # print /testing-report.html to reports/*.pdf (needs a server)
 npm start                # serve the production build
 npm run storybook        # Storybook at http://localhost:6006
 npm run build-storybook  # static Storybook into storybook-static/ (gitignored)
@@ -33,13 +36,61 @@ FARMART_DB_PATH=/tmp/farmart.db npm run dev
 ```
 
 The verification loop is `npm run build`, then `npm run lint`, then
-`npx vitest --project storybook run`. The build fails on type errors, so there
-is no separate `tsc` script.
+`npm test`. The build fails on type errors, so there is no separate `tsc`
+script.
 
-There are no unit tests. The vitest run is Storybook's own integration: it
-renders every story in a headless browser and fails on a render error, so it
-catches a broken component without anyone writing an assertion. Treat a new
-component's story as its test.
+**Vitest runs two projects** (`vitest.config.ts`), and they test different
+things in different ways:
+
+- **`storybook`** — a browser project that renders every story headlessly and
+  fails on a render error, so a broken component is caught without anyone
+  writing an assertion. Treat a new component's story as its test; there are
+  no assertions on markup.
+- **`backend`** — a Node project over `tests/**` and `src/**/*.test.ts`. Unit
+  tests for the pure modules (`slug`, `api/shapes`, `api/problem`) sit beside
+  the code; integration tests live in `tests/` and call the **real route
+  handlers with a real `Request` against a real seeded SQLite file**. Nothing
+  is mocked — the queries are SQL, and a mocked database only proves the mock
+  agrees with itself.
+
+`tests/seed-test-db.ts` is the global setup: it shells out to the real
+`scripts/seed.ts`, writing `test-catalogue.db` beside the dev database, so
+the schema under test is the schema that ships and a test run never disturbs
+`npm run dev`. Two aliases make it work — `@/*`, which the Storybook project
+gets from the Next plugin, and `server-only`, which throws unless resolved
+under the `react-server` condition (`tests/server-only-stub.ts` explains it).
+
+Run one project with `npx vitest --project backend run` or
+`--project storybook`.
+
+**`npm run test:report` writes the run to disk** and `/test-report.html`
+displays it: totals, both projects, coverage lowest-first, and every test
+grouped by file with failures expanded. Vitest's own JSON embeds the whole V8
+coverage map and weighs 8 MB, so `scripts/test-report.ts` reduces it to a
+~20 KB `public/test-report.json` and merges in `coverage-summary.json` — the
+page fetches one file and has no CDN dependency. That script also re-raises a
+failing run's exit code, because it runs after Vitest in the script chain.
+
+**Two pages read that one file**, so they cannot tell different stories:
+`/test-report.html` is the dashboard you scan while working, and
+`/testing-report.html` is the document you send someone — A4 print rules,
+page breaks, test cases grouped by `describe` block. `npm run test:report:pdf`
+drives a headless browser at the second one and writes
+`reports/farmart-testing-report.pdf`; the page stays the source of truth, so
+the PDF cannot drift from it. That script needs a running server, because a
+`file://` page is not allowed to fetch the JSON.
+
+All three outputs are gitignored: a committed report is a claim about a run
+nobody can see. The page says how long ago the run finished and warns when it is
+over an hour old. Coverage is measured over `src/lib` and `src/app/api` only,
+and `/test-coverage/index.html` is Vitest's own line-by-line report.
+
+**`tests/api/meta.test.ts` holds the one test that guards a claim rather than
+a behaviour:** every operation in `src/lib/openapi.ts` flagged
+`x-implemented` must have a `route.ts`, and every operation without the flag
+must not. `/docs` prints those badges, so an endpoint deleted or built
+without the flag being updated makes the documentation lie. Nothing else
+catches that.
 
 ## Stack
 
@@ -79,14 +130,16 @@ Note the naming mismatch: DESIGN.md calls the accent `primary`, while the CSS va
 - `/api/schema.mmd` — the database schema as Mermaid `erDiagram` source, generated from `PRAGMA table_info` at request time.
 - `/swagger.html` — plain Swagger UI over the same document, served as a static file from `public/`. Not a route, so it is not in `site-map.ts`; `/docs` is the richer reading of the spec.
 - `/mermaid.html` — the catalogue schema as an ER diagram, also a static file. It holds no copy of the schema: it fetches `/api/schema.mmd` and renders it, so reseeding with a new column redraws the picture.
+- `/test-report.html` — the last `npm run test:report` as a live dashboard, read from the gitignored `public/test-report.json`. `/test-coverage/` beside it is Vitest's own coverage report.
+- `/testing-report.html` — the same run as a **printable document**: summary cards, a file table, every suite with its test cases, coverage. `npm run test:report:pdf` prints it to `reports/farmart-testing-report.pdf`.
 
 When you add a route here, work through `## Adding or changing a route` — `/overview` does not update itself.
 
-`/design`, `/overview` and `/docs` have **no inbound link from anywhere in the app** — they are reachable only by typing the URL. That is deliberate: both are developer tooling, not storefront pages. `/overview` and `/docs` say so about themselves.
+`/design`, `/overview` and `/docs` have **no inbound link from anywhere in the app** — they are reachable only by typing the URL, and so are the four static pages in `public/` (`/swagger.html`, `/mermaid.html`, `/test-report.html`, `/testing-report.html`). That is deliberate: all of them are developer tooling, not storefront pages, and `/overview` and `/docs` say so about themselves. `/search` is the exception among the newer routes — the header links to it from every page, so it is not an orphan node on the map.
 
-**Server/client split.** Components are server components by default. Interactivity is pushed into the smallest possible client leaf (`ui/product-card-actions.tsx`, `storefront/tabbed-products.tsx`, `overlay/dialog.tsx`, `product/product-purchase.tsx`, `product/product-info-tabs.tsx`, `product/product-gallery.tsx`) so cards, headers and page shells stay on the server. When adding state to something server-rendered, extract the stateful part rather than marking the whole file `"use client"`.
+**Server/client split.** Components are server components by default. Interactivity is pushed into the smallest possible client leaf (`ui/product-card-actions.tsx`, `storefront/tabbed-products.tsx`, `overlay/dialog.tsx`, `product/product-purchase.tsx`, `product/product-info-tabs.tsx`, `product/product-gallery.tsx`, `docs/swagger-explorer.tsx`, `search/search-load-more.tsx`) so cards, headers and page shells stay on the server. When adding state to something server-rendered, extract the stateful part rather than marking the whole file `"use client"`.
 
-**Route bodies live in components, not in the route file.** `src/app/page.tsx`, `src/app/product/[id]/page.tsx` and `src/app/design/page.tsx` each hold only their metadata, params and data lookups, then render one component: `StorefrontBands`, `ProductDetailBody` or `DesignSystemBody`.
+**Route bodies live in components, not in the route file.** `src/app/page.tsx`, `src/app/product/[id]/page.tsx`, `src/app/design/page.tsx`, `src/app/docs/page.tsx` and `src/app/search/page.tsx` each hold only their metadata, params and data lookups, then render one component: `StorefrontBands`, `ProductDetailBody`, `DesignSystemBody`, `ApiDocsBody` or `SearchBody`. `/search` adds the one wrinkle: it awaits `searchParams`, so the results component sits inside a `<Suspense>` and the shell around it still prerenders.
 
 That split exists so `/overview` can mount the real page inside a scaled preview frame instead of a drawing of it. Keep it: putting markup back into a route file means the map silently stops matching the site. `/overview` itself is the exception — `OverviewPreview` is hand-drawn, because a `UiFlow` inside a `UiFlow` node recurses forever.
 
@@ -98,8 +151,8 @@ type-checks it and there is no second copy to drift. It is **designed from the
 pages, not from a database** — every operation carries `x-ui-origin`, the
 component that needs the call, the way `site-map.ts` cites the line that
 creates a link. `x-implemented` says whether an operation is actually built.
-Six are: the four homepage reads plus the two `Meta` routes. Cart, wishlist,
-reviews and the single-product read are contract only. Keep the flag honest —
+Seven are: the four homepage reads plus the three `Meta` routes. Cart,
+wishlist, reviews and the single-product read are contract only. Keep the flag honest —
 a page of endpoint documentation that overstates itself is worse than none.
 
 Three of the critique's open findings are written into it rather than left in
@@ -143,6 +196,18 @@ filter), and **money as integer minor units** — `16.0` is stored as `1600`.
 the price of having no native dependency to rebuild; it is not a problem to
 fix.
 
+**`scripts/` holds the three things that are run, not imported:**
+
+| Script | Command | Writes |
+| --- | --- | --- |
+| `seed.ts` | `npm run db:seed` | the catalogue database |
+| `test-report.ts` | after Vitest in `npm run test:report` | `public/test-report.json`, and the run's exit code |
+| `export-test-report-pdf.ts` | `npm run test:report:pdf` | `reports/farmart-testing-report.pdf` |
+
+They are plain Node with types stripped (`node scripts/seed.ts`), which is
+why `tsconfig.json` sets `allowImportingTsExtensions` — a script imports
+`../src/lib/data.ts` by its real filename.
+
 **`src/lib/data.ts`** holds all mock catalogue data and the `getProduct` / `getRelatedProducts` lookups. Products are keyed by id prefix (`ts-`, `bs-`, `jl-`) for the three homepage rails, which the seed turns into the `rail` column. It is now **the seed's input and the stories' fixtures**, not what the storefront renders: `/` and `/search` read SQLite. `/product/[id]` still reads it directly — that route is not ported yet.
 
 **Components are grouped by domain**, each one sitting beside its Storybook file:
@@ -155,6 +220,8 @@ fix.
 | `src/components/overlay/` | `Dialog` and the `DialogDemo` specimen |
 | `src/components/overview/` | the `/overview` route map — `UiFlow`, `PageNode`, `PageFrame`, the page previews, `SelfLoopEdge` |
 | `src/components/design/` | `DesignSystemBody`, the whole `/design` page |
+| `src/components/docs/` | `/docs` — `ApiDocsBody` and the `SwaggerExplorer` client leaf |
+| `src/components/search/` | `/search` — `SearchBody` and the `SearchLoadMore` client leaf |
 
 One component per file, with its `*.stories.tsx` next to it. The folder names match the Storybook sidebar groups, so a component's docs are always findable from its path.
 
@@ -177,8 +244,9 @@ to supply:
 - `argTypes` — one `description` per prop, plus the control and default.
 - `parameters.docs.description.story` — what each individual story demonstrates.
 
-**Story titles mirror the folder**: `Primitives/*` for `ui/`, `Storefront/*`,
-`Product/*`, `Overlay/*`. Keep them in step when moving a file.
+**Story titles mirror the folder**: `Primitives/*` for `ui/`, then
+`Storefront/*`, `Product/*`, `Overlay/*`, `Overview/*`, `Docs/*` and
+`Search/*`. Keep them in step when moving a file.
 
 **Tailwind needs wiring that Next does not.** The app builds CSS through
 `@tailwindcss/turbopack`; Storybook runs on Vite, so `main.ts` adds
@@ -229,9 +297,12 @@ Work through it in order:
 8. **Story** — `*.stories.tsx` beside the body component, with `autodocs` and
    the three documentation layers. See `## Storybook`.
 9. **Docs** — add the route to the **Routes** list in this file.
+10. **Contract and tests, if the route serves data** — an operation in
+    `src/lib/openapi.ts` with `x-ui-origin` and `x-implemented: true`, and a
+    test in `tests/api/`. `tests/api/meta.test.ts` fails when the flag and
+    the route file disagree, in either direction.
 
-Then run the full loop: `npm run build`, `npm run lint`,
-`npx vitest --project storybook run`.
+Then run the full loop: `npm run build`, `npm run lint`, `npm test`.
 
 Two things that will not catch a stale map for you: the build does not read
 `site-map.ts` against the router, and no test asserts the two agree. The
@@ -295,15 +366,19 @@ telling the truth:
   `$2,690.50` in `site-header.tsx` are literals. Adding to cart never moves
   them, `inCart` lives in component-local state, and the add-to-cart dialog's
   **View Cart** button only calls `onClose()`. There is no `/cart` route.
-- **Error recovery (0/4)** — there are no error, empty or out-of-stock states
-  anywhere, and an unknown product id renders the framework's unstyled 404.
-- **Consistency (2/4)** — `tabbed-products` renders 14 tabs that change only an
-  underline. They now carry correct `aria-controls`/`tabpanel` wiring, so the
-  markup is honest about structure, but selecting a tab still filters nothing.
+- **Error recovery (0/4)** — partly closed since. `/search` renders an empty
+  state when nothing matches and shows the API problem's `title` with a **Try
+  again** button when paging fails, and a product tab with no products says
+  so. The rest still has nothing: no loading or out-of-stock state anywhere,
+  and an unknown product id renders the framework's unstyled 404.
+- **Consistency (2/4)** — closed. `tabbed-products` filters now: every product
+  carries a `category` from the database, and the tab strip is built from
+  `GET /api/categories?surface=tabs`, so the labels and the data use one
+  spelling.
 
-These are open. Fixing the first needs a cart provider, a `/cart` route and a
-header driven from shared state; the third needs a `category` field on
-`Product`.
+The first is still open: fixing it needs a cart provider, a `/cart` route and
+a header driven from shared state. `src/lib/openapi.ts` already specifies the
+five cart operations that would back it.
 
 ### The accessibility floor now in place
 
@@ -323,8 +398,11 @@ regressing one is a visible step backwards:
 - **Interactive targets reach 44px** on the header. The card and buy-box
   steppers do not, and `DESIGN.md` logs that as the remaining gap.
 - **`site-footer` closes both storefront pages.** Its entries are statements,
-  not links — the storefront already ships 36 `href="#"` and the footer was
-  added to fix the absence of help, not to deepen that. The `tel:` link is the
+  not links — the storefront still renders dead ones (the header's logo,
+  account, wishlist and Recently Viewed, the brand cards, every section
+  header's "see all"), and the footer was added to fix the absence of help,
+  not to deepen that. `site-map.ts` counts them per page; the category tiles
+  came off that list when they became real `/search` links. The `tel:` link is the
   one real link, because below `lg` the header's phone number is hidden.
 
 ### Open, and deliberately not fixed

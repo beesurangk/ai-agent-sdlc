@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Storybook build output — minified bundles, not source.
     "storybook-static/**",
+    // Vitest's coverage report — generated HTML and vendored scripts.
+    "public/test-coverage/**",
     // Installed agent skills ship their own vendored JS.
     ".claude/**",
   ]),
