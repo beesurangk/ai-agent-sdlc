@@ -7,12 +7,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-npm run dev              # dev server at http://localhost:3000
-npm run build            # production build — also runs the TypeScript check
+npm run db:seed          # (re)build the SQLite catalogue from src/lib/data.ts
+npm run dev              # dev server at http://localhost:3000 (seeds first)
+npm run build            # production build — seeds first, also runs the TypeScript check
 npm run lint             # eslint (flat config, eslint-config-next + eslint-plugin-storybook)
 npm start                # serve the production build
 npm run storybook        # Storybook at http://localhost:6006
 npm run build-storybook  # static Storybook into storybook-static/ (gitignored)
+```
+
+`predev` and `prebuild` run the seed, so a clean clone works without a
+separate step.
+
+**The database file lives in `node_modules/.cache/farmart/`, not in the repo**
+(`src/lib/db/path.ts`). That is not tidiness: Turbopack's dev watcher counts a
+file read during render as a dependency of the page that read it, so a
+database under `data/` invalidates `/` on every request and `next dev`
+recompiles in a loop — the page reloads before it can hydrate, and clicking
+anything becomes impossible. Keep it out of the watched tree. To open it in a
+GUI, point both commands at another path:
+
+```bash
+FARMART_DB_PATH=/tmp/farmart.db npm run db:seed
+FARMART_DB_PATH=/tmp/farmart.db npm run dev
 ```
 
 The verification loop is `npm run build`, then `npm run lint`, then
@@ -53,11 +70,19 @@ Note the naming mismatch: DESIGN.md calls the accent `primary`, while the CSS va
 - `/` — the storefront. `src/app/page.tsx` renders `SiteHeader` + `StorefrontBands`; the bands themselves live in `src/components/storefront/`.
 - `/design` — the living design system. It renders from `design-tokens.ts` and mounts the *real* components as specimens, so a component change shows up here automatically. Add a `<Specimen>` whenever you add a component.
 - `/product/[id]` — product detail, prerendered for every id via `generateStaticParams`.
+- `/search` — search results. Partially prerendered: the header and footer are static, the results stream. Everything on the first screen works with scripting off; only "Load more" calls the HTTP API.
 - `/overview` — the UI flow map. A React Flow canvas of every route and the links between them, drawn from `src/lib/site-map.ts`. Each node is the **real page**, scaled down — not a mock-up.
+- `/docs` — the API contract. Renders `src/lib/openapi.ts` as a table of operations plus Swagger UI, which reads the same document from `/api/openapi.json`.
+- `/api/openapi.json` — the OpenAPI 3.1 document as JSON, for Swagger UI, codegen and clients.
+- `/api/hello` — a route handler returning `{ "message": "Hello World" }`. Nothing calls it.
+- `/api/products`, `/api/categories`, `/api/brands`, `/api/promotions` — the implemented half of the contract, served from SQLite.
+- `/api/schema.mmd` — the database schema as Mermaid `erDiagram` source, generated from `PRAGMA table_info` at request time.
+- `/swagger.html` — plain Swagger UI over the same document, served as a static file from `public/`. Not a route, so it is not in `site-map.ts`; `/docs` is the richer reading of the spec.
+- `/mermaid.html` — the catalogue schema as an ER diagram, also a static file. It holds no copy of the schema: it fetches `/api/schema.mmd` and renders it, so reseeding with a new column redraws the picture.
 
 When you add a route here, work through `## Adding or changing a route` — `/overview` does not update itself.
 
-`/design` and `/overview` have **no inbound link from anywhere in the app** — they are reachable only by typing the URL. That is deliberate: both are developer tooling, not storefront pages. `/overview` says so about itself.
+`/design`, `/overview` and `/docs` have **no inbound link from anywhere in the app** — they are reachable only by typing the URL. That is deliberate: both are developer tooling, not storefront pages. `/overview` and `/docs` say so about themselves.
 
 **Server/client split.** Components are server components by default. Interactivity is pushed into the smallest possible client leaf (`ui/product-card-actions.tsx`, `storefront/tabbed-products.tsx`, `overlay/dialog.tsx`, `product/product-purchase.tsx`, `product/product-info-tabs.tsx`, `product/product-gallery.tsx`) so cards, headers and page shells stay on the server. When adding state to something server-rendered, extract the stateful part rather than marking the whole file `"use client"`.
 
@@ -67,7 +92,58 @@ That split exists so `/overview` can mount the real page inside a scaled preview
 
 **`src/lib/site-map.ts`** is the route graph behind `/overview`: every route, and every link between them with the `file:line` that creates it. It is hand-maintained on purpose — Next.js can list the routes it builds, but nothing can tell you that a link renders as `href="#"` and goes nowhere, which is half of what the page exists to show. Update it when you add a route or change a link; the citations are there so it can be re-checked against the source.
 
-**`src/lib/data.ts`** holds all mock catalogue data and the `getProduct` / `getRelatedProducts` lookups. Products are keyed by id prefix (`ts-`, `bs-`, `jl-`) for the three homepage rails. There is no backend.
+**`src/lib/openapi.ts`** is the API contract behind `/docs` and
+`/api/openapi.json`: one OpenAPI 3.1 document as a typed module, so the build
+type-checks it and there is no second copy to drift. It is **designed from the
+pages, not from a database** — every operation carries `x-ui-origin`, the
+component that needs the call, the way `site-map.ts` cites the line that
+creates a link. `x-implemented` says whether an operation is actually built.
+Six are: the four homepage reads plus the two `Meta` routes. Cart, wishlist,
+reviews and the single-product read are contract only. Keep the flag honest —
+a page of endpoint documentation that overstates itself is worse than none.
+
+Three of the critique's open findings are written into it rather than left in
+prose: `category` is required on the `Product` schema, `GET /api/cart`
+specifies the `itemCount` and `total` the header hardcodes, and every failure
+is an RFC 9457 `Problem`. Two are now closed in code — the tabs filter and
+`/search` has empty and failure states; the cart is not. Keep the spec in step
+when the UI gains or loses a call.
+
+**The data layer is SQLite, and it has two doors.**
+
+| File | Role |
+| --- | --- |
+| `scripts/seed.ts` | Builds the database from `src/lib/data.ts`. Drops and recreates every table, so it is always safe to re-run |
+| `src/lib/db/path.ts` | Where the file goes, and why it is outside the repo |
+| `src/lib/db/client.ts` | The connection. `node:sqlite`, opened **read-only** — every write goes through the seed |
+| `src/lib/api/shapes.ts` | The wire types (`ApiProduct`, `Money`, `PageInfo`) and the conversions to the UI types. No database import, so client components can use it |
+| `src/lib/db/queries.ts` | Every read: `listProducts`, `listCategories`, `listBrands`, `listPromotions` |
+| `src/lib/db/schema-diagram.ts` | Introspects the live schema and emits Mermaid, for `/api/schema.mmd` and `/mermaid.html` |
+| `src/lib/storefront.ts` | The six queries `/` needs, assembled into one prop. `server-only` |
+| `src/lib/fixtures.ts` | The same shape built from `data.ts`, for Storybook and the `/overview` previews — neither can open a database |
+
+**Server components call `queries.ts` directly; they do not fetch their own
+API.** During prerender that would be the server making an HTTP request to
+itself, which cannot work while the server is still starting and would turn a
+static page dynamic. The HTTP routes exist for clients that are not this
+render pass: the browser (`SearchLoadMore`), Swagger UI, anything else. Both
+doors run the same query functions, so they cannot disagree.
+
+The queries are **synchronous** — `node:sqlite` is a sync driver and the file
+is local. That is what keeps `/` a prerendered static page under
+`cacheComponents`: there is no promise for the renderer to suspend on. Keep
+new reads sync for the same reason.
+
+Two things the seed adds that `data.ts` does not have, because the contract
+requires them: a **`category` on every product**, assigned by hand in
+`productCategory` (nothing can infer it, and without it the tab strips cannot
+filter), and **money as integer minor units** — `16.0` is stored as `1600`.
+
+`node:sqlite` prints one `ExperimentalWarning` per process on boot. That is
+the price of having no native dependency to rebuild; it is not a problem to
+fix.
+
+**`src/lib/data.ts`** holds all mock catalogue data and the `getProduct` / `getRelatedProducts` lookups. Products are keyed by id prefix (`ts-`, `bs-`, `jl-`) for the three homepage rails, which the seed turns into the `rail` column. It is now **the seed's input and the stories' fixtures**, not what the storefront renders: `/` and `/search` read SQLite. `/product/[id]` still reads it directly — that route is not ported yet.
 
 **Components are grouped by domain**, each one sitting beside its Storybook file:
 

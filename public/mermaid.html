@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Farmart Catalogue Schema</title>
+    <!--
+      The catalogue database as an entity-relationship diagram.
+
+      Static file in `public/`, served at /mermaid.html, exactly like
+      /swagger.html. It holds no copy of the schema: it fetches
+      /api/schema.mmd, which is generated per request from `PRAGMA table_info`
+      against the live SQLite file. Add a column to scripts/seed.ts, reseed,
+      reload — the picture changes. Nothing here can go stale.
+
+      Mermaid itself is a pinned ESM build from a CDN, so this page needs a
+      network. It is third-party rendering, like Swagger UI on /docs, and does
+      not follow DESIGN.md past the panel border.
+    -->
+    <style>
+      :root {
+        --ink: #1f2024;
+        --muted: #62646b;
+        --line: #e8e9ec;
+        --surface: #f6f6f6;
+        --brand: #f8b133;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #fff;
+        color: var(--ink);
+        font:
+          400 13px/1.6 ui-sans-serif,
+          system-ui,
+          sans-serif;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding: 20px 16px;
+      }
+      .wrap {
+        margin: 0 auto;
+        max-width: 1240px;
+      }
+      h1 {
+        font-size: 22px;
+        letter-spacing: -0.01em;
+        margin: 0;
+      }
+      p {
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.7;
+        margin: 8px 0 0;
+        max-width: 60ch;
+      }
+      a {
+        color: var(--ink);
+      }
+      dl {
+        border-block: 1px solid var(--line);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 32px;
+        margin: 16px 0 0;
+        padding: 12px 0;
+      }
+      dt {
+        color: var(--muted);
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      dd {
+        font-size: 14px;
+        font-weight: 700;
+        margin: 2px 0 0;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        padding: 20px 16px 48px;
+      }
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: auto;
+        padding: 16px;
+      }
+      .panel svg {
+        height: auto;
+        max-width: 100%;
+      }
+      .bar {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0 0 12px;
+      }
+      button {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        color: var(--muted);
+        cursor: pointer;
+        font: 600 11px/1 ui-sans-serif, system-ui, sans-serif;
+        padding: 8px 14px;
+      }
+      button:hover {
+        border-color: var(--ink);
+        color: var(--ink);
+      }
+      button[aria-pressed="true"] {
+        background: var(--brand);
+        border-color: var(--brand);
+        color: var(--ink);
+      }
+      pre {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font-size: 12px;
+        margin: 0;
+        overflow: auto;
+        padding: 16px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .status {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        color: var(--muted);
+        padding: 32px 16px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <h1>Catalogue Schema</h1>
+        <p>
+          The SQLite database behind <a href="/">the storefront</a> and
+          <a href="/search">search</a>, read out of the file itself with
+          <code>PRAGMA table_info</code> every time this page loads — so it
+          cannot drift from what the app is querying. Source:
+          <a href="/api/schema.mmd">/api/schema.mmd</a>. Seeded by
+          <code>npm run db:seed</code> from <code>src/lib/data.ts</code>; see
+          <a href="/docs">/docs</a> for the API over it.
+        </p>
+        <dl id="totals" hidden>
+          <div><dt>Tables</dt><dd id="t-tables">—</dd></div>
+          <div><dt>Columns</dt><dd id="t-columns">—</dd></div>
+          <div><dt>Rows</dt><dd id="t-rows">—</dd></div>
+          <div><dt>Relationships</dt><dd id="t-rels">—</dd></div>
+        </dl>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="bar">
+        <button id="view-diagram" type="button" aria-pressed="true">
+          Diagram
+        </button>
+        <button id="view-source" type="button" aria-pressed="false">
+          Mermaid source
+        </button>
+        <button id="copy" type="button">Copy source</button>
+      </div>
+
+      <div id="status" class="status">Loading the schema…</div>
+      <div id="diagram" class="panel" hidden></div>
+      <pre id="source" hidden></pre>
+    </main>
+
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.6.0/dist/mermaid.esm.min.mjs";
+
+      const el = (id) => document.getElementById(id);
+      const status = el("status");
+
+      function show(which) {
+        el("diagram").hidden = which !== "diagram";
+        el("source").hidden = which !== "source";
+        el("view-diagram").setAttribute("aria-pressed", String(which === "diagram"));
+        el("view-source").setAttribute("aria-pressed", String(which === "source"));
+      }
+
+      el("view-diagram").addEventListener("click", () => show("diagram"));
+      el("view-source").addEventListener("click", () => show("source"));
+
+      try {
+        const response = await fetch("/api/schema.mmd");
+        if (!response.ok) throw new Error(`The schema endpoint answered ${response.status}.`);
+        const definition = await response.text();
+        el("source").textContent = definition;
+
+        // Counts read off the generated source, so the strip and the picture
+        // can never disagree.
+        const rows = [...definition.matchAll(/%% \w+: (\d+) rows/g)];
+        el("t-tables").textContent = rows.length;
+        el("t-rows").textContent = rows.reduce((sum, m) => sum + Number(m[1]), 0);
+        el("t-columns").textContent = (definition.match(/^\s{8}\w+ /gm) ?? []).length;
+        el("t-rels").textContent = (definition.match(/\|\|--o\{/g) ?? []).length;
+        el("totals").hidden = false;
+
+        mermaid.initialize({ startOnLoad: false, theme: "neutral", er: { useMaxWidth: true } });
+        const { svg } = await mermaid.render("catalogue-erd", definition);
+        el("diagram").innerHTML = svg;
+        status.hidden = true;
+        el("diagram").hidden = false;
+      } catch (cause) {
+        status.innerHTML =
+          `<strong>The diagram could not be drawn.</strong><br>${cause.message}<br>` +
+          `Mermaid is loaded from a CDN, and the schema comes from ` +
+          `<a href="/api/schema.mmd">/api/schema.mmd</a>, which needs the dev server running.`;
+      }
+
+      el("copy").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(el("source").textContent ?? "");
+          el("copy").textContent = "Copied";
+          setTimeout(() => (el("copy").textContent = "Copy source"), 1500);
+        } catch {
+          show("source");
+          el("copy").textContent = "Select it above";
+        }
+      });
+    </script>
+  </body>
+</html>

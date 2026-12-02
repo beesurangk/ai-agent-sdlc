@@ -548,10 +548,23 @@ card with no closing landmark, and because the header's phone number is
   `{colors.sale}` were measured against every surface they land on and now
   clear WCAG AA 4.5:1. Borders, icons and the `{colors.primary}` bar are not
   held to the 3:1 non-text minimum yet.
-- **No empty, loading or error states** are covered by this file. A
-  `site-footer` now exists; empty, loading and error states still do not, and an
-  unknown product id still renders the framework's unstyled 404.
-- **Tabs reveal panels but do not filter.** `tabbed-products` is now wired with
-  `aria-controls`, `role="tabpanel"` and roving `tabindex`, so the markup is
-  honest about structure — but selecting a tab still changes only the underline.
-  The control remains decorative until `Product` carries a category.
+- **Empty and error states exist on `/search` and the product tabs only.**
+  Both are the same recipe: a bordered `{colors.surface}` panel, an emoji at
+  32–40px, a 12–13px bold line saying what happened, an 11px line saying what
+  to do, and up to two buttons. A failed "load more" shows the API problem's
+  title in `{colors.sale}` and relabels the button **Try again**. The recipe
+  is not in the YAML yet, and the rest of the storefront still has none: an
+  unknown product id renders the framework's unstyled 404, and there is no
+  loading or out-of-stock state anywhere.
+- **`/docs` embeds third-party markup that this file does not govern.** The
+  Swagger UI explorer ships its own type ramp, palette and focus styles from a
+  pinned CDN build, so the tokens below stop at the panel border. Same category
+  as React Flow's attribution link on `/overview`: developer tooling, not a
+  storefront surface. The page furniture around it — breadcrumb, heading,
+  summary strip, operation table — is built from the tokens like any other
+  page.
+- ~~**Tabs reveal panels but do not filter.**~~ Closed. Every product carries a
+  `category` from the database, so selecting a tab narrows the rail, and a
+  category with nothing in it (Pet Foods) renders the empty panel described
+  above. Filtering happens over the loaded set — the band holds six products
+  and a round trip would cost more than it saves.

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { storefrontFixture } from "@/lib/fixtures";
 import { BrowseByCategory } from "@/components/storefront/browse-by-category";
 
 const meta = {
@@ -46,7 +47,9 @@ the open item here.
 
 ## Data
 
-Reads \`categories\` from \`src/lib/data.ts\` directly rather than taking props.
+Takes its tiles as a prop, served by \`GET /api/categories?surface=tiles\`.
+Each tile links to \`/search?category=<slug>\`, and the highlighted tile is the
+\`featured\` column in the database rather than the index \`1\`.
 Every tile links to \`#\`.
 
 ## Accessibility
@@ -58,6 +61,7 @@ the right split.
       },
     },
   },
+  args: { categories: storefrontFixture.categories },
 } satisfies Meta<typeof BrowseByCategory>;
 
 export default meta;

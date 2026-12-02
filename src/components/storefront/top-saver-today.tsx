@@ -1,4 +1,4 @@
-import { topSavers } from "@/lib/data";
+import type { Product } from "@/lib/data";
 import { ProductCard, SectionHeader } from "@/components/ui";
 
 function CountdownPill() {
@@ -63,7 +63,7 @@ function NewsletterCard() {
   );
 }
 
-export function TopSaverToday() {
+export function TopSaverToday({ products }: { products: Product[] }) {
   return (
     <section className="mx-auto max-w-[1240px] px-4 py-6">
       <SectionHeader title="Top Saver Today">
@@ -72,7 +72,7 @@ export function TopSaverToday() {
 
       <div className="grid gap-4 lg:grid-cols-[3fr_1fr]">
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {topSavers.map((product, i) => (
+          {products.map((product, i) => (
             <li key={product.id}>
               <ProductCard product={product} featured={i === 0} />
             </li>
