@@ -37,7 +37,7 @@ export function Hero() {
           <h2 className="text-xl font-bold leading-snug text-ink">
             20% SALE OFF
           </h2>
-          <p className="mt-1.5 text-[11px] text-ink/70">
+          <p className="mt-1.5 text-[11px] text-ink/75">
             Synthetic seeds
             <br />
             Net 2.0 OZ

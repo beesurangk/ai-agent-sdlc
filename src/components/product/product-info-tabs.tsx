@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Product } from "@/lib/data";
 import { productDetail, productTabs } from "@/lib/data";
 import { Stars } from "@/components/ui";
 
 export function ProductInfoTabs({ product }: { product: Product }) {
   const [active, setActive] = useState(productTabs[0]);
+  const baseId = useId();
+  const tabId = (tab: string) => `${baseId}-tab-${tab.replace(/\W+/g, "-")}`;
+  const panelId = `${baseId}-panel`;
 
   return (
     <section className="rounded-lg border border-line">
@@ -21,7 +24,10 @@ export function ProductInfoTabs({ product }: { product: Product }) {
             key={tab}
             type="button"
             role="tab"
+            id={tabId(tab)}
             aria-selected={tab === active}
+            aria-controls={panelId}
+            tabIndex={tab === active ? 0 : -1}
             onClick={() => setActive(tab)}
             className={`whitespace-nowrap border-b-2 pb-2.5 text-[11px] font-medium transition-colors ${
               tab === active
@@ -35,9 +41,15 @@ export function ProductInfoTabs({ product }: { product: Product }) {
         ))}
       </div>
 
-      <div className="p-5">
+      <div
+        id={panelId}
+        role="tabpanel"
+        aria-labelledby={tabId(active)}
+        tabIndex={0}
+        className="p-5"
+      >
         {active === "Description" ? (
-          <div className="max-w-2xl">
+          <div className="max-w-md">
             <p className="text-[12px] leading-relaxed text-muted">
               {product.name} from {product.brand}. Picked, packed and chilled
               the same day, then shipped straight from the warehouse so it

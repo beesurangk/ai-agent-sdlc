@@ -68,13 +68,13 @@ export const colors: ColorToken[] = [
   },
   {
     key: "muted",
-    value: "#7A7D85",
+    value: "#62646B",
     group: "Text",
     note: "Default body colour: product names, captions, metadata, placeholders.",
   },
   {
     key: "sale",
-    value: "#E4452C",
+    value: "#D4341B",
     group: "Semantic",
     note: "Discount badges, current price, countdown pill. The only semantic colour.",
   },

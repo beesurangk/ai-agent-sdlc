@@ -37,7 +37,7 @@ export default function OverviewPage() {
           <h1 className="mt-3 text-xl font-bold tracking-tight text-ink sm:text-2xl">
             UI Flow
           </h1>
-          <p className="mt-2 max-w-2xl text-[11px] leading-relaxed text-muted">
+          <p className="mt-2 max-w-md text-[11px] leading-relaxed text-muted">
             Every route this project builds, and every link between them. Read
             from the source rather than generated, so the map also records the
             links that render but go nowhere.
@@ -83,7 +83,7 @@ export default function OverviewPage() {
                       <code>{route.file}</code>
                     </span>
                     {route.orphan ? (
-                      <span className="rounded-sm border border-line px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted">
+                      <span className="rounded-sm border border-line px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
                         No inbound link
                       </span>
                     ) : null}

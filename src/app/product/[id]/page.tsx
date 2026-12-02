@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/storefront/site-header";
 import { ProductDetailBody } from "@/components/product/product-detail-body";
+import { SiteFooter } from "@/components/storefront/site-footer";
 import { allProducts, getProduct } from "@/lib/data";
 
 export function generateStaticParams() {
@@ -34,6 +35,7 @@ export default async function ProductPage({
     <>
       <SiteHeader />
       <ProductDetailBody product={product} />
+      <SiteFooter />
     </>
   );
 }

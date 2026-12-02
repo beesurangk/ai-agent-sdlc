@@ -16,7 +16,7 @@ export function SiteHeader() {
             <span className="block text-lg font-extrabold tracking-tight text-ink">
               Farmart
             </span>
-            <span className="block text-[9px] uppercase tracking-[0.2em] text-muted">
+            <span className="block text-[10px] uppercase tracking-[0.2em] text-muted">
               Grocery
             </span>
           </span>
@@ -56,8 +56,8 @@ export function SiteHeader() {
           </button>
         </form>
 
-        <div className="ml-auto flex items-center gap-5">
-          <div className="hidden text-right lg:block">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="mr-3 hidden text-right lg:block">
             <p className="text-sm font-bold text-ink">8 800 332 65-66</p>
             <p className="text-[10px] text-muted">Support 24/7</p>
           </div>
@@ -65,7 +65,7 @@ export function SiteHeader() {
           <button
             type="button"
             aria-label="Account"
-            className="text-lg text-muted hover:text-brand"
+            className="inline-flex h-11 w-11 items-center justify-center text-lg text-muted hover:text-brand"
           >
             👤
           </button>
@@ -73,22 +73,22 @@ export function SiteHeader() {
           <button
             type="button"
             aria-label="Wishlist"
-            className="relative text-lg text-muted hover:text-brand"
+            className="relative inline-flex h-11 w-11 items-center justify-center text-lg text-muted hover:text-brand"
           >
             ♡
-            <span className="absolute -right-1.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-bold text-ink">
+            <span className="absolute right-1.5 top-1.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-ink">
               2
             </span>
           </button>
 
           <button
             type="button"
-            className="flex items-center gap-2 text-left"
+            className="flex min-h-11 items-center gap-2 py-1 pl-1 text-left"
             aria-label="Cart"
           >
             <span className="relative text-lg text-muted" aria-hidden>
               🛍️
-              <span className="absolute -right-1.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-bold text-ink">
+              <span className="absolute -right-1.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-ink">
                 3
               </span>
             </span>
@@ -133,7 +133,7 @@ export function SiteHeader() {
                   >
                     {item.label}
                     {item.hasMenu ? (
-                      <span className="text-[8px] text-muted" aria-hidden>
+                      <span className="text-[10px] text-muted" aria-hidden>
                         ▼
                       </span>
                     ) : null}

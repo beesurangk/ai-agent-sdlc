@@ -3,6 +3,7 @@
 import type { ComponentType } from "react";
 import { SiteHeader } from "@/components/storefront/site-header";
 import { StorefrontBands } from "@/components/storefront/storefront-bands";
+import { SiteFooter } from "@/components/storefront/site-footer";
 import { ProductDetailBody } from "@/components/product/product-detail-body";
 import { DesignSystemBody } from "@/components/design/design-system-body";
 import { topSavers } from "@/lib/data";
@@ -20,6 +21,7 @@ export function StorefrontPreview() {
     <>
       <SiteHeader />
       <StorefrontBands />
+      <SiteFooter />
     </>
   );
 }
@@ -29,6 +31,7 @@ export function ProductPreview() {
     <>
       <SiteHeader />
       <ProductDetailBody product={topSavers[0]} />
+      <SiteFooter />
     </>
   );
 }
@@ -53,7 +56,7 @@ export function OverviewPreview() {
           <h1 className="mt-3 text-[26px] font-bold tracking-tight text-ink">
             UI Flow
           </h1>
-          <p className="mt-2 max-w-2xl text-[11px] leading-relaxed text-muted">
+          <p className="mt-2 max-w-md text-[11px] leading-relaxed text-muted">
             Every route this project builds, and every link between them.
           </p>
 

@@ -19,7 +19,7 @@ const nodeTypes = { page: PageNode };
 const edgeTypes = { selfLoop: SelfLoopEdge };
 
 const BRAND = "#f8b133";
-const MUTED = "#7a7d85";
+const MUTED = "#62646b";
 const LINE = "#e8e9ec";
 const INK = "#1f2024";
 
@@ -168,7 +168,7 @@ export function UiFlow({ currentPath = "/overview" }: { currentPath?: string }) 
                 {selected.origins.map((origin) => (
                   <li
                     key={origin}
-                    className="break-all text-[9px] leading-relaxed text-muted"
+                    className="break-all text-[10px] leading-relaxed text-muted"
                   >
                     <code>{origin}</code>
                   </li>

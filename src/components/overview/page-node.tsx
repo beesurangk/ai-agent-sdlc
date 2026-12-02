@@ -78,7 +78,7 @@ export function PageNode({ data }: NodeProps<PageFlowNode>) {
       />
 
       {/* Browser chrome, so the frame below reads as a page and not a card. */}
-      <div className="flex items-center gap-2 border-b border-line bg-surface px-3 py-2">
+      <div className="flex items-center gap-2 border-b border-line bg-surface px-3.5 py-2.5">
         <span className="flex gap-1" aria-hidden>
           <span className="h-1.5 w-1.5 rounded-full bg-line" />
           <span className="h-1.5 w-1.5 rounded-full bg-line" />
@@ -92,7 +92,7 @@ export function PageNode({ data }: NodeProps<PageFlowNode>) {
           {data.path}
         </code>
         {data.current ? (
-          <span className="shrink-0 rounded-sm bg-brand px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-ink">
+          <span className="shrink-0 rounded-sm bg-brand px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink">
             You
           </span>
         ) : null}
@@ -104,7 +104,7 @@ export function PageNode({ data }: NodeProps<PageFlowNode>) {
         </PageFrame>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2.5">
         <p className="text-[11px] font-semibold text-ink">{data.label}</p>
         {!placeholder ? (
           <p className="text-[10px] text-muted tabular-nums">
@@ -112,7 +112,7 @@ export function PageNode({ data }: NodeProps<PageFlowNode>) {
           </p>
         ) : null}
         {data.orphan ? (
-          <span className="rounded-sm border border-line px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted">
+          <span className="rounded-sm border border-line px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
             No inbound link
           </span>
         ) : null}

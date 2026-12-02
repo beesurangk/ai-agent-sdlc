@@ -58,6 +58,7 @@ export const routeNodes: RouteNodeSpec[] = [
       "FeaturedBrands",
       "TopSaverToday",
       "TabbedProducts ×2",
+      "SiteFooter",
     ],
     blurb: "The landing page. Six bands, two of them the same component.",
     position: { x: 560, y: 40 },
@@ -76,6 +77,7 @@ export const routeNodes: RouteNodeSpec[] = [
       "ProductInfoTabs",
       "SectionHeader",
       "ProductCard ×6",
+      "SiteFooter",
     ],
     blurb:
       "One page per catalogue id, all 16 prerendered via generateStaticParams.",

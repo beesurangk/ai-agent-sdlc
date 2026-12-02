@@ -32,7 +32,7 @@ export function SelfLoopEdge({
           style={{
             transform: `translate(-50%, -50%) translate(${(sourceX + targetX) / 2}px, ${sourceY + radius * 0.78}px)`,
           }}
-          className="pointer-events-none absolute rounded-sm border border-line bg-white px-1.5 py-0.5 text-[9px] font-medium text-muted"
+          className="pointer-events-none absolute rounded-sm border border-line bg-white px-1.5 py-0.5 text-[10px] font-medium text-muted"
         >
           {typeof label === "string" ? label : null}
         </div>

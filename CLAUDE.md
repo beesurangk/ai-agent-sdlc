@@ -30,6 +30,8 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, `src/` directory, 
 
 Two `next.config.ts` flags shape how pages behave: `cacheComponents` and `partialPrefetching`. Dynamic routes should ship `generateStaticParams` so they prerender rather than fall back to streaming.
 
+`cacheComponents` **fails the build on an unstable value during prerender**, `new Date()` included — a footer copyright year is enough to break `npm run build`. Every storefront page is static, so write the literal.
+
 ## Architecture
 
 This is a grocery storefront ("Farmart") built from a written design spec. The spec is the source of truth, not the components.
@@ -159,6 +161,108 @@ Two things that will not catch a stale map for you: the build does not read
 `site-map.ts` against the router, and no test asserts the two agree. The
 `file:line` citations on every edge exist so a human can re-check the map
 against the source in a few minutes.
+
+## Design review
+
+The [Impeccable](https://impeccable.style/) skill is installed at
+`.claude/skills/impeccable` (project scope, **no hooks** — the installer's hook
+manifests run commands even when you deny the model's own, so they were left
+off deliberately; turn them on with `npx impeccable install --providers=claude
+--project --force` if you want them).
+
+Its detector is deterministic — no model, no API key — and is the quickest way
+to check a visual change:
+
+```bash
+npx impeccable detect src                      # static pass, undercounts
+npx impeccable detect http://localhost:3000/   # the real check, needs a server
+```
+
+**Scan the running pages, not the files.** The rules that matter — contrast,
+text size, line length, padding — need a parsed page. A file scan reports
+almost nothing and is not a clean bill of health.
+
+Two findings are permanent and should not be "fixed":
+
+- **`undersized-ui-text` / `tiny-text`** — 245 of them, all from the 10–12px
+  ramp. That ramp is the storefront's identity, recorded in `DESIGN.md` and in
+  the conventions below. It is a known trade-off, logged under `## Known Gaps`.
+- **`low-contrast` on `.react-flow__attribution`** — React Flow's own link on
+  `/overview`. Third-party markup, and hiding it is a licence matter.
+
+Do not run `/impeccable init` or `npx impeccable world` in this repo. Both
+write their own `DESIGN.md`, and ours is the contract.
+
+### The detector alone is not a design review
+
+`/impeccable critique` runs two isolated sub-agents — a design review and the
+detector — and the split is not ceremony. On the run recorded below the
+detector reported **zero contrast findings** while the worst contrast failure in
+the project was live: `ArrowButtons` drew `text-white` on `bg-brand`, measured
+**1.85:1**, because the rule does not count the glyph `›` as text.
+
+Everything the P2 pass fixed — ARIA wiring, focus rings, touch targets,
+contrast on a glyph — is invisible to `detect`. Its warning count did not move.
+Treat a flat detector count as "no mechanical regression", never as "the design
+is fine".
+
+### Critique baseline
+
+`/impeccable critique` on `/` and `/product/ts-1` scored **15/40 (Poor)**.
+Snapshots live in `.impeccable/critique/`; `/impeccable polish` reads the
+priority issues from there rather than a copy-paste.
+
+The three heuristics that sank it are not visual — they are the interface
+telling the truth:
+
+- **Visibility of system status (1/4)** — the cart badge `3` and total
+  `$2,690.50` in `site-header.tsx` are literals. Adding to cart never moves
+  them, `inCart` lives in component-local state, and the add-to-cart dialog's
+  **View Cart** button only calls `onClose()`. There is no `/cart` route.
+- **Error recovery (0/4)** — there are no error, empty or out-of-stock states
+  anywhere, and an unknown product id renders the framework's unstyled 404.
+- **Consistency (2/4)** — `tabbed-products` renders 14 tabs that change only an
+  underline. They now carry correct `aria-controls`/`tabpanel` wiring, so the
+  markup is honest about structure, but selecting a tab still filters nothing.
+
+These are open. Fixing the first needs a cart provider, a `/cart` route and a
+header driven from shared state; the third needs a `category` field on
+`Product`.
+
+### The accessibility floor now in place
+
+Match it when adding a component; these were all fixed in one pass and
+regressing one is a visible step backwards:
+
+- **One focus ring for the app** — `globals.css` styles `:focus-visible` on
+  every link, button, select, input and summary. Do not hand-roll another.
+  `dialog` keeps its own per-element rings, which predate it and are specified.
+- **Never draw white on `{colors.primary}`** — 1.85:1. The `on-primary` token
+  is `{colors.ink}`, at 8.78:1. `DESIGN.md` carries the rule with the numbers.
+- **A rating is an image of a number** — `Stars` has `role="img"` and an
+  `aria-label`; the glyphs are `aria-hidden`.
+- **Tabs name the panel they reveal** — `aria-controls`, `role="tabpanel"`,
+  `aria-labelledby` and roving `tabindex`. `useId` per instance, because the
+  storefront mounts `TabbedProducts` twice.
+- **Interactive targets reach 44px** on the header. The card and buy-box
+  steppers do not, and `DESIGN.md` logs that as the remaining gap.
+- **`site-footer` closes both storefront pages.** Its entries are statements,
+  not links — the storefront already ships 36 `href="#"` and the footer was
+  added to fix the absence of help, not to deepen that. The `tel:` link is the
+  one real link, because below `lg` the header's phone number is hidden.
+
+### Open, and deliberately not fixed
+
+- **The kicker above the product `<h1>`.** Impeccable's craft floor bans
+  kicker/eyebrow labels outright ("no brief earns it back"). The brand name
+  above the product title in `product-detail-body.tsx` is one. A one-line
+  change, left alone because it was outside the agreed scope.
+- **`productDetail` is one shared object**, so every product shows the same
+  SKU, origin and "Keep refrigerated at 2–6°C" — including a glass storage jar.
+  `getRelatedProducts` returns `slice(0, 6)`, so beef steak is related to soy
+  milk on every page.
+- **The countdown pill and the active category tile are hardcoded.** Neither
+  reflects anything.
 
 ## Conventions this codebase already follows
 

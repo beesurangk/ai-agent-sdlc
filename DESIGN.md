@@ -13,12 +13,12 @@ colors:
   primary-dark: "#E09B1C"
   primary-soft: "#FDF3DD"
   ink: "#1F2024"
-  muted: "#7A7D85"
+  muted: "#62646B"
   canvas: "#FFFFFF"
   surface: "#F6F6F6"
   scrim: "rgb(31 32 36 / 0.55)"
   hairline: "#E8E9EC"
-  sale: "#E4452C"
+  sale: "#D4341B"
   on-primary: "#1F2024"
   on-sale: "#FFFFFF"
 
@@ -290,13 +290,13 @@ exists to remove the page from play, not to create a third level.
 - `{colors.ink}` `#1F2024` — headings, brand names, prices that are not on
   sale, button labels on amber. Near-black rather than black so that small
   type at 10–11px doesn't vibrate against white.
-- `{colors.muted}` `#7A7D85` — product names, descriptions, captions, metadata,
+- `{colors.muted}` `#62646B` — product names, descriptions, captions, metadata,
   inactive tabs, placeholders. The default colour for body copy; `{colors.ink}`
   is the exception, not the rule.
 
 ### Semantic
 
-- `{colors.sale}` `#E4452C` — discount badges, the current price, the countdown
+- `{colors.sale}` `#D4341B` — discount badges, the current price, the countdown
   pill, the "15% OFF" headline. This is the only semantic colour defined.
 
 ## Typography
@@ -475,17 +475,68 @@ loses nothing from the set. Grids collapse by column count, never by hiding
 cards. Only two things disappear outright on small screens — the support phone
 number and the Recently Viewed link — because both are duplicated elsewhere.
 
+## Contrast
+
+Both text tokens are chosen to clear WCAG AA (4.5:1) on every surface the
+interface actually puts them on, not just on `{colors.canvas}`:
+
+| Token | On canvas | On surface | On primary-soft | On the hero panel |
+| --- | --- | --- | --- | --- |
+| `{colors.muted}` `#62646B` | 5.9:1 | 5.5:1 | 5.4:1 | 4.5:1 |
+| `{colors.sale}` `#D4341B` | 4.9:1 | 4.5:1 | — | — |
+
+`{colors.sale}` is used both as text on `{colors.canvas}` and as a fill behind
+`{colors.on-sale}` white. Contrast is symmetric, so one value satisfies both
+directions.
+
+The earlier values — `#7A7D85` and `#E4452C` — failed at 4.1:1 and 4.0:1. They
+read as "grey" and "red" but neither cleared the bar, and `{colors.muted}` is
+the colour nearly every secondary label on the storefront uses.
+
+`{colors.ink}` at 70% over `{colors.primary}` measured 4.4:1 on the hero's side
+promo and is now 75%, which reads 5.1:1.
+
+**Nothing white is ever drawn on `{colors.primary}`.** White on `#F8B133`
+measures 1.85:1. `arrow-buttons` shipped that way and is the one place the
+`on-primary: {colors.ink}` token was contradicted; it now uses the token, at
+8.78:1. The deterministic detector does not catch this — `›` is not counted as
+text — so the rule is written here instead.
+
+**`site-footer`** — `{colors.surface}` band above a `{colors.hairline}` top
+rule, four columns at `lg`, two at `sm`, one below. Carries the brand block,
+delivery rows from `productDetail.shipping`, three freshness lines from
+`productDetail.highlights`, and support.
+
+Every entry is a **statement, not a link**. There is no delivery, returns or
+contact route, and the storefront already renders 36 `href="#"`; the footer
+does not add more. The phone is a real `tel:` link because it works.
+
+It exists because both storefront pages previously ended on their last product
+card with no closing landmark, and because the header's phone number is
+`hidden lg:block` — below `lg` the site carried no contact information at all.
+
 ## Known Gaps
 
 - **No dark mode.** The scaffold's `prefers-color-scheme` block was removed;
-  only the light palette is defined.
+  only the light palette is defined. `:root` declares `color-scheme: light` so
+  the browser does not style form controls, scrollbars or any `light-dark()`
+  value from a dependency for a dark desktop.
+- **The type ramp sits below common legibility floors.** 10px and 11px carry
+  most of the interface, and an external audit flags functional text under
+  11px and body text under 12px as a legibility failure regardless of the
+  token it comes from. The ramp is deliberate and unchanged, but it is a
+  standing trade-off, not an oversight. Raising the floor would mean
+  re-proportioning every card, rail and header in this file.
 - **No real imagery.** Every product, brand and hero image is an emoji
   placeholder on `{colors.surface}`. Swapping in `next/image` will change card
   rhythm slightly.
-- **Focus-visible is specified on `dialog` only.** Everywhere else only hover
-  and active states are documented, and keyboard focus falls back to the
-  browser default.
-- **Touch targets under 44px** on header icons and the quantity stepper.
+- ~~**Focus-visible is specified on `dialog` only.**~~ Closed. `globals.css`
+  now carries one `focus-visible` ring — 2px `{colors.ink}` at 2px offset — for
+  every link, button, select, input and summary. `dialog` keeps its own amber
+  and ink rings, which predate it and are specified per-element.
+- **Touch targets under 44px** on the quantity stepper. The header's account,
+  wishlist and cart controls were raised to 44px; the steppers were not, because
+  they sit inside a 224px card where a 44px control would reflow the row.
 - **No motion tokens.** Components name `transition-colors` and a translate on
   brand cards, but no duration, easing or reduced-motion rule is defined. The
   dialog consequently appears and disappears with no transition at all.
@@ -493,4 +544,14 @@ number and the Recently Viewed link — because both are duplicated elsewhere.
   programmatically, so no paging, loop or autoplay behaviour is specified.
 - **Semantic colours are incomplete.** Only `{colors.sale}` exists — there is
   no success, warning, info, or disabled colour.
-- **No footer, no empty, loading or error states** are covered by this file.
+- **Contrast is verified for text tokens only.** `{colors.muted}` and
+  `{colors.sale}` were measured against every surface they land on and now
+  clear WCAG AA 4.5:1. Borders, icons and the `{colors.primary}` bar are not
+  held to the 3:1 non-text minimum yet.
+- **No empty, loading or error states** are covered by this file. A
+  `site-footer` now exists; empty, loading and error states still do not, and an
+  unknown product id still renders the framework's unstyled 404.
+- **Tabs reveal panels but do not filter.** `tabbed-products` is now wired with
+  `aria-controls`, `role="tabpanel"` and roving `tabindex`, so the markup is
+  honest about structure — but selecting a tab still changes only the underline.
+  The control remains decorative until `Product` carries a category.

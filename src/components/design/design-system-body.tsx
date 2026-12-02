@@ -21,6 +21,7 @@ import {
 import { categories, topSavers } from "@/lib/data";
 import { DialogDemo } from "@/components/overlay/dialog-demo";
 import { ArrowButtons, ProductCard, SectionHeader, Stars } from "@/components/ui";
+import { SiteFooter } from "@/components/storefront/site-footer";
 
 const nav = [
   ["overview", "Overview"],
@@ -49,7 +50,7 @@ function Section({
     <section id={id} className="scroll-mt-20 border-t border-line pt-10">
       <h2 className="text-2xl font-bold tracking-tight text-ink">{title}</h2>
       {intro ? (
-        <p className="mt-2 max-w-2xl text-[12px] leading-relaxed text-muted">
+        <p className="mt-2 max-w-md text-[12px] leading-relaxed text-muted">
           {intro}
         </p>
       ) : null}
@@ -109,7 +110,7 @@ export function DesignSystemBody() {
           <h1 className="mt-2 text-[26px] font-bold leading-tight tracking-tight text-ink">
             {meta.name}
           </h1>
-          <p className="mt-3 max-w-2xl text-[12px] leading-relaxed text-muted">
+          <p className="mt-3 max-w-md text-[12px] leading-relaxed text-muted">
             {meta.description}
           </p>
           <p className="mt-4 text-[11px] text-muted">
@@ -150,7 +151,7 @@ export function DesignSystemBody() {
           <h2 className="text-2xl font-bold tracking-tight text-ink">
             Overview
           </h2>
-          <p className="mt-2 max-w-2xl text-[12px] leading-relaxed text-muted">
+          <p className="mt-2 max-w-md text-[12px] leading-relaxed text-muted">
             Farmart sells staples to people who already know what they came for,
             so the interface is a catalogue, not a showcase. Amber means
             &ldquo;act&rdquo;. Red means &ldquo;save&rdquo;. Everything that is
@@ -514,7 +515,7 @@ export function DesignSystemBody() {
               </span>
               <span className="relative text-lg text-muted" aria-hidden>
                 🛍️
-                <span className="absolute -right-1.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-bold text-ink">
+                <span className="absolute -right-1.5 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-ink">
                   3
                 </span>
               </span>
@@ -642,6 +643,15 @@ export function DesignSystemBody() {
               spec="{rounded.full} · idle {colors.hairline} border · next filled {colors.primary}"
             >
               <ArrowButtons />
+            </Specimen>
+
+            <Specimen
+              name="site-footer"
+              spec="{colors.surface} · 4 columns at lg · statements, not links"
+            >
+              <div className="-mx-4 -mb-4">
+                <SiteFooter />
+              </div>
             </Specimen>
           </div>
         </Section>

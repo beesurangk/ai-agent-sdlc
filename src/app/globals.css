@@ -20,9 +20,9 @@
   --color-brand-dark: #e09b1c;
   --color-brand-soft: #fdf3dd;
   --color-ink: #1f2024;
-  --color-muted: #7a7d85;
+  --color-muted: #62646b;
   --color-line: #e8e9ec;
-  --color-sale: #e4452c;
+  --color-sale: #d4341b;
   --color-surface: #f6f6f6;
   --color-scrim: rgb(31 32 36 / 0.55);
 
@@ -36,6 +36,34 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Headings wrap to even lines instead of dropping one word onto its own row;
+   body copy pulls a trailing word up beside the line above. Both degrade to
+   normal wrapping where unsupported. */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Keyboard focus was the browser default everywhere except `dialog`, which is
+   the one component whose focus ring DESIGN.md specified. Ink reads on white,
+   on {colors.surface} and on the amber bar, so one ring covers every surface
+   the app has. */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+summary:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 /* Hide scrollbars on the horizontal product rails */
