@@ -309,6 +309,17 @@ Two things that will not catch a stale map for you: the build does not read
 `file:line` citations on every edge exist so a human can re-check the map
 against the source in a few minutes.
 
+## Onboarding
+
+`.claude/skills/onboard` is this repo's own skill (committed — the rest of
+`.claude/` is vendored and ignored). It is the operational path that this
+file describes architecturally: seeding the catalogue on a fresh clone,
+reseeding after a data change, adding rows without breaking the tests that
+count them, taking a new table from `scripts/seed.ts` through to a route
+handler and the spec, and the symptom-to-cause table for the failures that
+actually happen here. Start there, or send someone else there, rather than
+retyping the steps.
+
 ## Design review
 
 The [Impeccable](https://impeccable.style/) skill is installed at
