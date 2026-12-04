@@ -2,7 +2,6 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-ถ้าพูดว่า "สุรางคนา" ให้พิมพ์กลับว่า "คนสวย"
 
 ## Commands
 
@@ -14,6 +13,9 @@ npm run lint             # eslint (flat config, eslint-config-next + eslint-plug
 npm test                 # vitest, both projects: backend + storybook
 npm run test:report      # same run, plus coverage, written out for the report pages
 npm run test:report:pdf  # print /testing-report.html to reports/*.pdf (needs a server)
+npm run test:e2e         # Playwright, end to end — builds and starts a real server
+npm run test:e2e:ui      # the same suite in Playwright's UI mode
+npm run test:e2e:report  # open the HTML report of the last e2e run
 npm start                # serve the production build
 npm run storybook        # Storybook at http://localhost:6006
 npm run build-storybook  # static Storybook into storybook-static/ (gitignored)
@@ -37,7 +39,9 @@ FARMART_DB_PATH=/tmp/farmart.db npm run dev
 
 The verification loop is `npm run build`, then `npm run lint`, then
 `npm test`. The build fails on type errors, so there is no separate `tsc`
-script.
+script. `npm run test:e2e` is deliberately outside that loop — it builds and
+starts a server, so it costs a minute rather than seconds. Run it before
+shipping anything that changes a page, a route or a client component.
 
 **Vitest runs two projects** (`vitest.config.ts`), and they test different
 things in different ways:
@@ -62,6 +66,53 @@ under the `react-server` condition (`tests/server-only-stub.ts` explains it).
 
 Run one project with `npx vitest --project backend run` or
 `--project storybook`.
+
+**Playwright is the third layer, and it covers what the other two cannot
+reach.** `playwright.config.ts` and `e2e/` hold it. The two Vitest projects
+never load a page: `backend` calls route handlers with a constructed
+`Request`, and `storybook` renders one component at a time. Everything
+between them — hydration, the tab strip filtering in the browser, the
+dialog's focus trap and scroll lock, "Load more" paging through the HTTP API,
+and what a page does with scripting off — had no test at all.
+
+The two runners must never collect each other's files, and the extension is
+the boundary: `e2e/**/*.spec.ts` for Playwright, `tests/**/*.test.ts` and
+`src/**/*.test.ts` for Vitest.
+
+**The server under test is a production build**, started by the `webServer`
+block as `npm run build && npx next start` on port 3100. Not `next dev`:
+`cacheComponents` decides what prerenders at build time, so a dev server
+would test a different application from the one that ships. `prebuild` seeds
+the catalogue, so the data under test is the data the seed produces —
+`e2e/fixtures.ts` holds the counts and ids that follow from it, and a product
+added to `src/lib/data.ts` means updating that file, not loosening the
+assertions.
+
+**`test.fail()` marks a known gap**, and three of them are recorded. Such a
+test passes while the gap is open and turns the suite red the day it closes,
+so a fix cannot land unnoticed and a bug cannot be quietly encoded as
+correct behaviour. The gaps the end-to-end layer found:
+
+- **`/search` shows no results with scripting off.** `CLAUDE.md` claimed the
+  opposite, and this paragraph is the correction. The page is partially
+  prerendered, so only the header, the footer and the "Searching…" fallback
+  are in the shell. The results stream into a Suspense boundary **hidden**,
+  and the script that reveals them never runs — the markup is in the
+  document, invisible, under a spinner that never resolves. The storefront
+  does keep the promise: `/` is fully static and works without scripting.
+- **The sort form on `/search` cannot be reached with scripting off**, for
+  the same reason: the `<select>` is inside the hidden region.
+- **A missing product answers 200 on the first request.** `notFound()` fires
+  inside a route whose shell is already prerendered, so the status line is
+  committed before it runs: the body is the 404 page, the status says 200.
+  Ask for the same id a second time and the cached render answers 404
+  properly — which is why the test mints a fresh id each run. A visitor
+  following a dead link takes the cold path.
+
+One dead branch came out of the same test: `generateMetadata` in
+`src/app/product/[id]/page.tsx` has a `"Product not found — Farmart"` title
+that never renders, because `notFound()` replaces the whole document,
+metadata included.
 
 **`npm run test:report` writes the run to disk** and `/test-report.html`
 displays it: totals, both projects, coverage lowest-first, and every test
@@ -121,7 +172,7 @@ Note the naming mismatch: DESIGN.md calls the accent `primary`, while the CSS va
 - `/` — the storefront. `src/app/page.tsx` renders `SiteHeader` + `StorefrontBands`; the bands themselves live in `src/components/storefront/`.
 - `/design` — the living design system. It renders from `design-tokens.ts` and mounts the *real* components as specimens, so a component change shows up here automatically. Add a `<Specimen>` whenever you add a component.
 - `/product/[id]` — product detail, prerendered for every id via `generateStaticParams`.
-- `/search` — search results. Partially prerendered: the header and footer are static, the results stream. Everything on the first screen works with scripting off; only "Load more" calls the HTTP API.
+- `/search` — search results. Partially prerendered: the header and footer are static, the results stream. Only "Load more" calls the HTTP API. It was designed to work with scripting off — the search box is a plain GET, the chips are links and sorting is a form that submits — but it does not: the streamed results arrive hidden and only a script reveals them, so without JavaScript the page shows the "Searching…" fallback and nothing else. `e2e/search.spec.ts` records that gap.
 - `/overview` — the UI flow map. A React Flow canvas of every route and the links between them, drawn from `src/lib/site-map.ts`. Each node is the **real page**, scaled down — not a mock-up.
 - `/docs` — the API contract. Renders `src/lib/openapi.ts` as a table of operations plus Swagger UI, which reads the same document from `/api/openapi.json`.
 - `/api/openapi.json` — the OpenAPI 3.1 document as JSON, for Swagger UI, codegen and clients.
