@@ -52,8 +52,19 @@ storybook-static
 !/.claude/skills/
 /.claude/skills/*
 !/.claude/skills/onboard/
+# shared agent configuration: the plugins and hooks every clone should get.
+# settings.json names the hook script, so the two must travel together — a
+# committed hook with `onFailure: block` and no script on disk blocks every
+# Bash call for whoever clones it.
+!/.claude/settings.json
+!/.claude/hooks/
+# personal overrides stay local
+/.claude/settings.local.json
 
 # test report output (regenerate with `npm run test:report`)
 /public/test-report.json
 /public/test-coverage/
 /reports/
+
+# knowledge graph output (regenerate with `/graphify .`)
+/graphify-out/

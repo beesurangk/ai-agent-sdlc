@@ -311,14 +311,68 @@ against the source in a few minutes.
 
 ## Onboarding
 
-`.claude/skills/onboard` is this repo's own skill (committed — the rest of
-`.claude/` is vendored and ignored). It is the operational path that this
+`.claude/skills/onboard` is this repo's own skill (committed — see
+`## Shared agent configuration` for what else in `.claude/` is). It is the operational path that this
 file describes architecturally: seeding the catalogue on a fresh clone,
 reseeding after a data change, adding rows without breaking the tests that
 count them, taking a new table from `scripts/seed.ts` through to a route
 handler and the spec, and the symptom-to-cause table for the failures that
 actually happen here. Start there, or send someone else there, rather than
 retyping the steps.
+
+## Shared agent configuration
+
+Three things in `.claude/` are committed; everything else there is vendored and
+ignored (`.gitignore` lines 51-62). A fresh clone therefore gets them without
+anyone running an installer.
+
+| Path | What it is |
+| --- | --- |
+| `.claude/skills/onboard/` | this repo's own onboarding skill |
+| `.claude/settings.json` | the shared plugin list and the Bash guard hook |
+| `.claude/hooks/` | the scripts that `settings.json` names |
+
+**`settings.json` and `hooks/` must stay committed together.** The hook is
+registered with `onFailure: "block"`, so a clone that has the settings file but
+not the script fails *every* Bash call rather than quietly running unguarded.
+That is the intended direction for a safety guard — fail loudly — but it only
+works if both files arrive. The command resolves the script through
+`${CLAUDE_PROJECT_DIR:-.}`, never an absolute path, so it works in any clone.
+
+`.claude/hooks/block-destructive-commands.sh` is a `PreToolUse` hook on `Bash`
+that refuses two commands outright: a recursive force delete (`rm -rf`, in any
+flag spelling, through `sudo`, or as the second half of `a && rm -rf b`) and a
+force push (`--force`, `-f`, `--force-with-lease`, or a `+refspec`). It splits
+the command on `;`, `&&`, `||` and `|` and resolves `basename`, so `/bin/rm -rf`
+and `sudo rm -rf` are caught too. `rm -r`, `rm -i -r` and an ordinary
+`git push -u` are deliberately allowed. It guards the agent's Bash tool only —
+it is not an OS-level protection, and a command typed into a terminal by hand
+is unaffected.
+
+`settings.json` also carries `extraKnownMarketplaces` and `enabledPlugins` for
+**caveman** (`JuliusBrussee/caveman`, pinned to `v5.1.0`), so the plugin
+resolves on a fresh clone with no `claude plugin marketplace add` step. The
+pin is deliberate: the plugin registers `SessionStart`, `SubagentStart`,
+`UserPromptSubmit` and `SessionEnd` hooks that run on every prompt, and
+third-party code with that reach should not change version underneath the team
+without someone choosing it. Bump the `ref` to move it.
+
+Note that `claude plugin install --scope project` rewrites this file and **drops
+`onFailure`** from the hook. Re-add it after any plugin install here, and
+re-run the check in `## Verifying the Bash guard` below.
+
+### Verifying the Bash guard
+
+Feed the checker a payload directly — nothing is executed:
+
+```bash
+jq -nc '{tool_name:"Bash",tool_input:{command:"rm -rf /tmp/x"}}' \
+  | bash .claude/hooks/block-destructive-commands.sh
+```
+
+A denial prints JSON containing `"permissionDecision": "deny"`. An allowed
+command prints nothing. Do not test by running a real `rm -rf` or
+`git push --force`.
 
 ## Design review
 
