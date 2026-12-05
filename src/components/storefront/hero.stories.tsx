@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Hero } from "@/components/storefront/hero";
+import { storefrontFixture } from "@/lib/fixtures";
 
 const meta = {
   title: "Storefront/Hero",
@@ -56,14 +57,20 @@ Two dots sit bottom-right of the main slide, the second one widened to suggest
 an active page. **There is no carousel** — no state, no second slide, no
 controls. The dots are a static hint at a feature that was never built.
 
-## Static by nature
+## Data
 
-No props, no state, no data import. Every string is hard-coded in the
-component, which is why this band is the one piece of the storefront that
-cannot be driven from \`data.ts\`.
+Both panels are props now. The copy used to be hard-coded markup; it lives in
+the \`promotions\` table and reaches the band through
+\`GET /api/promotions\` — or, on the server-rendered page, through the same
+query the route handler calls. Headlines carry their own \`\\n\`, because the
+copy is two lines by design.
         `,
       },
     },
+  },
+  args: {
+    main: storefrontFixture.hero,
+    side: storefrontFixture.heroSide,
   },
 } satisfies Meta<typeof Hero>;
 

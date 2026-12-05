@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { storefrontFixture } from "@/lib/fixtures";
 import { TopSaverToday } from "@/components/storefront/top-saver-today";
 
 const meta = {
@@ -64,6 +65,7 @@ band between product rails.
       },
     },
   },
+  args: { products: storefrontFixture.topSavers },
 } satisfies Meta<typeof TopSaverToday>;
 
 export default meta;

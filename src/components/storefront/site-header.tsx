@@ -1,4 +1,5 @@
 import { mainNav, shopByCategory } from "@/lib/data";
+import { toSlug } from "@/lib/slug";
 
 export function SiteHeader() {
   return (
@@ -22,7 +23,11 @@ export function SiteHeader() {
           </span>
         </a>
 
+        {/* A plain GET to /search: no JavaScript, no handler, and the query
+            string it produces is the same one `GET /api/products` takes. */}
         <form
+          action="/search"
+          method="get"
           className="order-3 flex w-full items-center rounded-md border border-line md:order-none md:ml-6 md:w-auto md:flex-1"
           role="search"
         >
@@ -30,19 +35,21 @@ export function SiteHeader() {
             Search products
           </label>
           <select
+            name="category"
             aria-label="Category"
             className="shrink-0 rounded-l-md border-r border-line bg-transparent px-3 py-2 text-[11px] uppercase tracking-wide text-muted outline-none"
-            defaultValue="all"
+            defaultValue=""
           >
-            <option value="all">All Categories</option>
+            <option value="">All Categories</option>
             {shopByCategory.slice(0, 6).map((c) => (
-              <option key={c} value={c}>
+              <option key={c} value={toSlug(c)}>
                 {c}
               </option>
             ))}
           </select>
           <input
             id="site-search"
+            name="q"
             type="search"
             placeholder="I'm searching for..."
             className="min-w-0 flex-1 bg-transparent px-3 py-2 text-xs outline-none placeholder:text-muted"

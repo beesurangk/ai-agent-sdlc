@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Farmart Storefront API — Swagger UI</title>
+    <!--
+      Standalone Swagger UI, served straight out of `public/` at /swagger.html.
+
+      It reads the same document as everything else: /api/openapi.json, built
+      from src/lib/openapi.ts. There is no second copy of the spec here.
+
+      /docs is the richer reading of it — it adds which operations are actually
+      built and which component needs each call. This page is plain Swagger UI
+      for when that is all you want, and it is a static file rather than a
+      route, so it is not in src/lib/site-map.ts.
+
+      Assets are a pinned swagger-ui-dist build from a CDN, so this page needs
+      a network. Third-party markup: it ships its own type ramp and palette and
+      does not follow DESIGN.md, like the explorer on /docs.
+    -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/swagger-ui-dist@5.36.0/swagger-ui.css"
+    />
+    <style>
+      body {
+        margin: 0;
+        background: #fff;
+      }
+      .spec-note {
+        font:
+          600 12px/1.6 ui-sans-serif,
+          system-ui,
+          sans-serif;
+        color: #1f2024;
+        background: #f6f6f6;
+        border-bottom: 1px solid #e8e9ec;
+        padding: 10px 16px;
+      }
+      .spec-note a {
+        color: #1f2024;
+      }
+      .spec-note span {
+        font-weight: 400;
+        color: #62646b;
+      }
+      #swagger {
+        min-height: 60vh;
+      }
+      .boot-error {
+        display: none;
+        font:
+          400 13px/1.7 ui-sans-serif,
+          system-ui,
+          sans-serif;
+        color: #62646b;
+        padding: 32px 16px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="spec-note">
+      Farmart Storefront API ·
+      <a href="/api/openapi.json">/api/openapi.json</a> ·
+      <span
+        >Try-it-out is off — only the two <code>Meta</code> operations are
+        implemented. See <a href="/docs">/docs</a> for which is which and for
+        the component behind each call.</span
+      >
+    </p>
+    <div id="swagger"></div>
+    <p class="boot-error" id="boot-error">
+      Swagger UI could not load — its assets come from a CDN and this page has
+      no network. The contract is unaffected:
+      <a href="/api/openapi.json">/api/openapi.json</a> serves the raw document.
+    </p>
+    <script
+      src="https://unpkg.com/swagger-ui-dist@5.36.0/swagger-ui-bundle.js"
+      crossorigin="anonymous"
+      onerror="document.getElementById('boot-error').style.display='block'"
+    ></script>
+    <script>
+      window.addEventListener("load", function () {
+        if (typeof window.SwaggerUIBundle !== "function") {
+          document.getElementById("boot-error").style.display = "block";
+          return;
+        }
+        window.SwaggerUIBundle({
+          url: "/api/openapi.json",
+          dom_id: "#swagger",
+          deepLinking: true,
+          docExpansion: "list",
+          defaultModelsExpandDepth: 1,
+          defaultModelRendering: "model",
+          tryItOutEnabled: false,
+        });
+      });
+    </script>
+  </body>
+</html>

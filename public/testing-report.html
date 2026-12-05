@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Farmart API — Testing Report</title>
+    <!--
+      The document form of the test run: paginated, printable, and meant to be
+      saved as a PDF or handed to someone who will not run the suite.
+
+      /test-report.html is the other half of this pair — the same data as a
+      live dashboard you scan while working. Both read the one file
+      `npm run test:report` writes, so neither can tell a different story.
+
+      Export with `npm run test:report:pdf`, or print this page to PDF; the
+      @page rules below set A4, margins and the running header.
+    -->
+    <style>
+      :root {
+        --ink: #1f2024;
+        --muted: #62646b;
+        --line: #e8e9ec;
+        --surface: #f8f8f8;
+        --brand: #f8b133;
+        --pass: #2f7a4d;
+        --fail: #d4341b;
+      }
+      * { box-sizing: border-box; }
+      html { background: #e9eaec; }
+      body {
+        color: var(--ink);
+        font: 400 12px/1.65 ui-sans-serif, system-ui, "Helvetica Neue", sans-serif;
+        margin: 0;
+      }
+      .sheet {
+        background: #fff;
+        margin: 24px auto;
+        max-width: 820px;
+        padding: 48px 56px 64px;
+      }
+      h1 { font-size: 26px; letter-spacing: -0.02em; margin: 0 0 4px; }
+      h2 {
+        border-bottom: 2px solid var(--brand);
+        font-size: 17px;
+        margin: 34px 0 10px;
+        padding-bottom: 6px;
+      }
+      h3 {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        margin: 20px 0 6px;
+        text-transform: uppercase;
+      }
+      p { color: var(--muted); margin: 6px 0; }
+      p.lead { color: var(--muted); font-size: 12px; margin: 0 0 14px; }
+      code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+      .badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+      .badge {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 5px 12px;
+      }
+      .badge.ok { background: #eef7f1; border-color: #bfe0cc; color: var(--pass); }
+      .badge.warn { background: #fdf3dd; border-color: #f0d79a; color: #8a6200; }
+      .badge.info { background: #eef2f8; border-color: #c9d6e8; color: #2a4a74; }
+      .rule { border-top: 2px solid var(--brand); margin: 18px 0 0; }
+      .cards { display: grid; gap: 12px; grid-template-columns: repeat(4, 1fr); margin: 14px 0 18px; }
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 12px; text-align: center; }
+      .card b { display: block; font-size: 26px; letter-spacing: -0.02em; }
+      .card span { color: var(--muted); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; }
+      .card.pass b { color: var(--pass); }
+      .card.fail b { color: var(--fail); }
+      .card.amber b { color: #b07500; }
+      table { border-collapse: collapse; font-size: 11px; margin: 10px 0 4px; width: 100%; }
+      th {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 9px;
+        letter-spacing: 0.1em;
+        padding: 7px 9px;
+        text-align: left;
+        text-transform: uppercase;
+      }
+      td { border: 1px solid var(--line); padding: 7px 9px; vertical-align: top; }
+      td.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+      td.file code { color: var(--fail); }
+      .pill { border-radius: 4px; font-size: 10px; font-weight: 700; padding: 2px 7px; white-space: nowrap; }
+      .pill.pass { background: #eef7f1; color: var(--pass); }
+      .pill.fail { background: #fdeeeb; color: var(--fail); }
+      .bar { background: #eceef0; border-radius: 2px; display: inline-block; height: 6px; overflow: hidden; vertical-align: middle; width: 70px; }
+      .bar i { background: var(--brand); display: block; height: 100%; }
+      .bar i.full { background: var(--pass); }
+      footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; margin-top: 34px; padding-top: 12px; }
+      .notice { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 28px; text-align: center; }
+      @media print {
+        html { background: #fff; }
+        .sheet { margin: 0; max-width: none; padding: 0; }
+        h2, h3 { break-after: avoid; }
+        table, .cards { break-inside: avoid; }
+        tr { break-inside: avoid; }
+      }
+      @page {
+        size: A4;
+        margin: 16mm 14mm;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <div id="status" class="notice">กำลังโหลดผลการทดสอบ…</div>
+
+      <article id="doc" hidden>
+        <h1>🛒 Farmart API — Testing Report</h1>
+        <p class="lead">
+          Unit Tests &amp; Integration Tests · Generated <span id="generated"></span>
+        </p>
+        <div class="badges">
+          <span class="badge ok" id="b-result"></span>
+          <span class="badge info" id="b-files"></span>
+          <span class="badge warn" id="b-coverage"></span>
+        </div>
+        <div class="rule"></div>
+
+        <h2>📊 Overall Summary</h2>
+        <div class="cards">
+          <div class="card pass"><b id="c-passed"></b><span>Tests Passed</span></div>
+          <div class="card fail"><b id="c-failed"></b><span>Tests Failed</span></div>
+          <div class="card"><b id="c-files"></b><span>Test Files</span></div>
+          <div class="card amber"><b id="c-duration"></b><span>Total Duration</span></div>
+        </div>
+
+        <table>
+          <thead>
+            <tr><th>Test File</th><th>Type</th><th class="num">Tests</th><th>Status</th><th class="num">Duration</th></tr>
+          </thead>
+          <tbody id="file-rows"></tbody>
+        </table>
+
+        <section id="unit"></section>
+        <section id="integration"></section>
+
+        <h2>🧪 Code Coverage</h2>
+        <p class="lead">
+          วัดเฉพาะ <code>src/lib</code> และ <code>src/app/api</code> —
+          ส่วนที่เป็น backend จริง ๆ ไม่รวม component ที่ Storybook เรนเดอร์
+        </p>
+        <table>
+          <thead>
+            <tr><th>File</th><th>Lines</th><th class="num">%</th><th class="num">Stmts</th><th class="num">Branch</th><th class="num">Funcs</th></tr>
+          </thead>
+          <tbody id="coverage-rows"></tbody>
+        </table>
+
+        <h2>📝 Notes</h2>
+        <ul id="notes" class="lead" style="padding-left: 18px"></ul>
+
+        <footer id="footer"></footer>
+      </article>
+    </div>
+
+    <script type="module">
+      const el = (id) => document.getElementById(id);
+      const esc = (s) => s.replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"));
+      const ms = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}s` : `${Math.round(n)}ms`);
+
+      /** Unit tests sit beside the code; integration tests live in tests/. */
+      const typeOf = (path) => (path.startsWith("tests/") ? "Integration" : "Unit");
+
+      const INTROS = {
+        Unit: "ทดสอบ business logic ล้วน — ไม่แตะ HTTP layer, ไม่แตะฐานข้อมูล, mock-free และรันเสร็จในหลักมิลลิวินาที",
+        Integration:
+          "เรียก route handler ตัวจริงด้วย Request จริง ยิงลง SQLite ที่ seed ด้วย scripts/seed.ts ตัวเดียวกับที่แอปใช้ — ไม่มี mock เพราะ query เป็น SQL และ mock ของ SQLite พิสูจน์ได้แค่ว่า mock เห็นด้วยกับตัวเอง",
+      };
+
+      function section(container, type, files) {
+        const total = files.reduce((sum, file) => sum + file.tests.length, 0);
+        const parts = [
+          `<h2>${type === "Unit" ? "✏️" : "🔌"} ${type} Tests (${total} tests)</h2>`,
+          `<p class="lead">${INTROS[type]}</p>`,
+        ];
+
+        for (const file of files) {
+          // Group by describe() block, which is what each suite is named after.
+          const suites = new Map();
+          for (const test of file.tests) {
+            const parts = test.name.split(" › ");
+            const suite = parts.slice(0, -1).join(" › ") || "(root)";
+            if (!suites.has(suite)) suites.set(suite, []);
+            suites.get(suite).push({ ...test, case: parts.at(-1) });
+          }
+
+          parts.push(`<h3>${file.path.split("/").at(-1)}</h3>`);
+          parts.push(
+            `<table><thead><tr><th style="width:26%">Suite</th><th>Test Cases</th><th class="num">#</th></tr></thead><tbody>` +
+              [...suites]
+                .map(
+                  ([suite, tests]) => `
+                    <tr>
+                      <td><code>${esc(suite)}</code></td>
+                      <td>${tests
+                        .map(
+                          (t) =>
+                            `<div>${t.status === "failed" ? "✕ " : "✓ "}${esc(t.case)}</div>`,
+                        )
+                        .join("")}</td>
+                      <td class="num">${tests.length}</td>
+                    </tr>`,
+                )
+                .join("") +
+              `</tbody></table>`,
+          );
+        }
+        container.innerHTML = parts.join("");
+      }
+
+      try {
+        const response = await fetch("/test-report.json", { cache: "no-store" });
+        if (!response.ok) throw new Error(`fetch failed (${response.status})`);
+        const report = await response.json();
+        const backend = report.files.filter((file) => file.project === "backend");
+        const tests = backend.flatMap((file) => file.tests);
+        const failed = tests.filter((t) => t.status === "failed").length;
+        const duration = backend.reduce((sum, file) => sum + file.durationMs, 0);
+        const coverage = report.coverage?.total;
+
+        el("generated").textContent = new Date(report.generatedAt)
+          .toISOString()
+          .slice(0, 10);
+        el("b-result").textContent = `${failed ? "✕" : "✓"} ${tests.length - failed} / ${tests.length} Passed`;
+        el("b-result").className = `badge ${failed ? "warn" : "ok"}`;
+        el("b-files").textContent = `${backend.length} Test Files`;
+        el("b-coverage").textContent = coverage
+          ? `${coverage.statements}% Statement Coverage`
+          : "No coverage data";
+
+        el("c-passed").textContent = tests.length - failed;
+        el("c-failed").textContent = failed;
+        el("c-files").textContent = backend.length;
+        el("c-duration").textContent = `~${ms(duration)}`;
+
+        el("file-rows").innerHTML = backend
+          .map(
+            (file) => `
+              <tr>
+                <td class="file"><code>${file.path}</code></td>
+                <td>${typeOf(file.path)}</td>
+                <td class="num">${file.tests.length}</td>
+                <td><span class="pill ${file.status === "passed" ? "pass" : "fail"}">${
+                  file.status === "passed" ? "✓ Pass" : "✕ Fail"
+                }</span></td>
+                <td class="num">${ms(file.durationMs)}</td>
+              </tr>`,
+          )
+          .join("");
+
+        section(el("unit"), "Unit", backend.filter((f) => typeOf(f.path) === "Unit"));
+        section(
+          el("integration"),
+          "Integration",
+          backend.filter((f) => typeOf(f.path) === "Integration"),
+        );
+
+        el("coverage-rows").innerHTML = (report.coverage?.files ?? [])
+          .map(
+            (file) => `
+              <tr>
+                <td><code>${file.path}</code></td>
+                <td><span class="bar"><i class="${file.lines === 100 ? "full" : ""}" style="width:${file.lines}%"></i></span></td>
+                <td class="num">${file.lines}%</td>
+                <td class="num">${file.statements}%</td>
+                <td class="num">${file.branches}%</td>
+                <td class="num">${file.functions}%</td>
+              </tr>`,
+          )
+          .join("");
+
+        el("notes").innerHTML = [
+          `Storybook project รันคู่กันอีก ${report.projects.storybook.tests} เทสต์ (เรนเดอร์ทุก story ในเบราว์เซอร์) ไม่นับรวมในรายงานฉบับนี้ที่โฟกัส backend`,
+          `ฐานข้อมูลที่ใช้เทสต์เป็นไฟล์แยก (<code>test-catalogue.db</code>) seed ใหม่ทุกครั้งที่รัน จึงไม่กระทบ <code>npm run dev</code>`,
+          `<code>tests/api/meta.test.ts</code> มีเทสต์ที่ตรวจว่า operation ที่ spec ประกาศ <code>x-implemented</code> ต้องมี route จริง — กันเอกสารที่ <code>/docs</code> โกหก`,
+          `สร้างรายงานใหม่ด้วย <code>npm run test:report</code> แล้ว reload หน้านี้ หรือ export PDF ด้วย <code>npm run test:report:pdf</code>`,
+        ]
+          .map((note) => `<li>${note}</li>`)
+          .join("");
+
+        el("footer").innerHTML =
+          `Farmart storefront · generated from <code>public/test-report.json</code> ` +
+          `(${new Date(report.generatedAt).toLocaleString("en-GB")}) · ` +
+          `live view at <code>/test-report.html</code>`;
+
+        el("status").hidden = true;
+        el("doc").hidden = false;
+      } catch (cause) {
+        el("status").innerHTML =
+          `<strong>ยังไม่มีผลการทดสอบ</strong><br>รัน <code>npm run test:report</code> ` +
+          `แล้วเปิดหน้านี้ใหม่ — ไฟล์ <code>public/test-report.json</code> ถูก gitignore ไว้ ` +
+          `clone ใหม่จึงยังไม่มี (${cause.message})`;
+      }
+    </script>
+  </body>
+</html>

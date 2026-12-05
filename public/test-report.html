@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Farmart Test Report</title>
+    <!--
+      The last test run, as a page.
+
+      Static file in `public/`, like /swagger.html and /mermaid.html, and like
+      those it holds no copy of what it shows: it fetches /test-report.json,
+      written by `npm run test:report` (scripts/test-report.ts). The file is
+      gitignored — a committed report is a claim about a run nobody can see.
+
+      No CDN and no dependencies: a report that cannot be read offline is not
+      much of a report.
+    -->
+    <style>
+      :root {
+        --ink: #1f2024;
+        --muted: #62646b;
+        --line: #e8e9ec;
+        --surface: #f6f6f6;
+        --brand: #f8b133;
+        --sale: #d4341b;
+        --pass: #2f7a4d;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: #fff;
+        color: var(--ink);
+        font: 400 13px/1.6 ui-sans-serif, system-ui, sans-serif;
+      }
+      .wrap { margin: 0 auto; max-width: 1240px; padding: 0 16px; }
+      header { border-bottom: 1px solid var(--line); padding: 24px 0; }
+      h1 { font-size: 22px; letter-spacing: -0.01em; margin: 0; }
+      h2 { font-size: 16px; margin: 32px 0 4px; }
+      p { color: var(--muted); font-size: 11px; line-height: 1.7; margin: 8px 0 0; max-width: 70ch; }
+      a { color: var(--ink); }
+      code { font-size: 11px; }
+      dl { border-block: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 16px 0 0; padding: 12px 0; }
+      dt { color: var(--muted); font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
+      dd { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0 0; }
+      .pass { color: var(--pass); }
+      .fail { color: var(--sale); }
+      main { padding-bottom: 64px; }
+      table { border-collapse: collapse; font-size: 11px; margin-top: 12px; width: 100%; }
+      th { border-bottom: 1px solid var(--line); color: var(--muted); font-size: 10px; letter-spacing: 0.12em; padding: 6px 8px 6px 0; text-align: left; text-transform: uppercase; }
+      td { border-bottom: 1px solid var(--line); padding: 7px 8px 7px 0; vertical-align: middle; }
+      td.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+      .bar { background: var(--surface); border-radius: 2px; height: 6px; overflow: hidden; width: 90px; }
+      .bar span { display: block; height: 100%; background: var(--brand); }
+      .bar span.full { background: var(--pass); }
+      details { border-bottom: 1px solid var(--line); }
+      summary { align-items: baseline; cursor: pointer; display: flex; gap: 10px; list-style: none; padding: 9px 0; }
+      summary::-webkit-details-marker { display: none; }
+      summary::before { content: "▸"; color: var(--muted); font-size: 10px; }
+      details[open] > summary::before { content: "▾"; }
+      summary .file { font-weight: 600; font-size: 12px; }
+      summary .meta { color: var(--muted); font-size: 10px; margin-left: auto; white-space: nowrap; }
+      ul.tests { list-style: none; margin: 0 0 10px; padding: 0 0 0 18px; }
+      ul.tests li { align-items: baseline; border-top: 1px dotted var(--line); display: flex; font-size: 11px; gap: 10px; padding: 5px 0; }
+      ul.tests .dot { color: var(--pass); font-size: 9px; }
+      ul.tests li.failed .dot { color: var(--sale); }
+      ul.tests .ms { color: var(--muted); font-size: 10px; margin-left: auto; font-variant-numeric: tabular-nums; }
+      pre.failure { background: #fdf2f0; border-left: 2px solid var(--sale); color: var(--sale); font-size: 11px; margin: 4px 0 8px 18px; overflow: auto; padding: 10px; white-space: pre-wrap; }
+      .notice { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--muted); padding: 24px 16px; text-align: center; }
+      .stale { border-color: var(--brand); background: #fdf3dd; color: var(--ink); font-size: 11px; margin-top: 16px; padding: 10px 14px; text-align: left; border-radius: 6px; border: 1px solid var(--brand); }
+      .tag { border: 1px solid var(--line); border-radius: 3px; color: var(--muted); font-size: 9px; letter-spacing: 0.08em; padding: 1px 5px; text-transform: uppercase; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <h1>Test Report</h1>
+        <p>
+          The last run of <code>npm run test:report</code>, read from
+          <a href="/test-report.json">/test-report.json</a>. Two projects:
+          <strong>backend</strong> (unit tests beside the code, plus
+          integration tests that call the real route handlers against a real
+          seeded SQLite file) and <strong>storybook</strong> (every story
+          rendered headlessly). Coverage is measured over
+          <code>src/lib</code> and <code>src/app/api</code> only — see
+          <a href="/test-coverage/index.html">the full coverage report</a> for
+          line-by-line detail.
+        </p>
+        <div id="stale" class="stale" hidden></div>
+        <dl id="totals" hidden>
+          <div><dt>Result</dt><dd id="t-result">—</dd></div>
+          <div><dt>Tests</dt><dd id="t-tests">—</dd></div>
+          <div><dt>Failed</dt><dd id="t-failed">—</dd></div>
+          <div><dt>Files</dt><dd id="t-files">—</dd></div>
+          <div><dt>Duration</dt><dd id="t-duration">—</dd></div>
+          <div><dt>Lines covered</dt><dd id="t-lines">—</dd></div>
+          <div><dt>Run</dt><dd id="t-when">—</dd></div>
+        </dl>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div id="status" class="notice" style="margin-top: 24px">Loading the report…</div>
+
+      <section id="content" hidden>
+        <h2>Projects</h2>
+        <table id="projects">
+          <thead>
+            <tr><th>Project</th><th>What it covers</th><th class="num">Files</th><th class="num">Tests</th><th class="num">Failed</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <h2>Coverage</h2>
+        <p>Lowest first — the rows at the top are the untested code.</p>
+        <table id="coverage">
+          <thead>
+            <tr><th>File</th><th>Lines</th><th class="num">%</th><th class="num">Statements</th><th class="num">Branches</th><th class="num">Functions</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <h2>Results</h2>
+        <p>Every test, grouped by file. Failures are expanded with their message.</p>
+        <div id="files"></div>
+      </section>
+    </main>
+
+    <script type="module">
+      const el = (id) => document.getElementById(id);
+      const num = (n) => n.toLocaleString("en-US");
+      const ms = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}s` : `${Math.round(n)}ms`);
+
+      function ago(iso) {
+        const seconds = (Date.now() - new Date(iso).getTime()) / 1000;
+        if (seconds < 90) return "just now";
+        const minutes = seconds / 60;
+        if (minutes < 90) return `${Math.round(minutes)} min ago`;
+        const hours = minutes / 60;
+        if (hours < 36) return `${Math.round(hours)} h ago`;
+        return `${Math.round(hours / 24)} days ago`;
+      }
+
+      function bar(pct) {
+        const span = pct === 100 ? '<span class="full"' : "<span";
+        return `<div class="bar">${span} style="width:${pct}%"></span></div>`;
+      }
+
+      try {
+        const response = await fetch("/test-report.json", { cache: "no-store" });
+        if (!response.ok) throw new Error(`fetch failed (${response.status})`);
+        const report = await response.json();
+
+        el("t-result").textContent = report.success ? "Passed" : "Failed";
+        el("t-result").className = report.success ? "pass" : "fail";
+        el("t-tests").textContent = num(report.totals.tests);
+        el("t-failed").textContent = num(report.totals.failed);
+        el("t-failed").className = report.totals.failed ? "fail" : "";
+        el("t-files").textContent = num(report.totals.files);
+        el("t-duration").textContent = ms(report.totals.durationMs);
+        el("t-lines").textContent = report.coverage?.total
+          ? `${report.coverage.total.lines}%`
+          : "—";
+        el("t-when").textContent = ago(report.generatedAt);
+        el("t-when").title = report.generatedAt;
+        el("totals").hidden = false;
+
+        // A report is a claim about a moment. Say how old the moment is.
+        const hours = (Date.now() - new Date(report.generatedAt).getTime()) / 3.6e6;
+        if (hours > 1) {
+          el("stale").textContent =
+            `This run finished ${ago(report.generatedAt)}. The code may have moved since — ` +
+            `re-run npm run test:report and reload.`;
+          el("stale").hidden = false;
+        }
+
+        const describes = {
+          backend: "Pure modules, route handlers and the query layer, against a real SQLite file",
+          storybook: "Every story rendered in a headless browser; a render error fails the test",
+        };
+        el("projects").querySelector("tbody").innerHTML = Object.entries(report.projects)
+          .map(([name, p]) => `
+            <tr>
+              <td><strong>${name}</strong></td>
+              <td>${describes[name] ?? ""}</td>
+              <td class="num">${num(p.files)}</td>
+              <td class="num">${num(p.tests)}</td>
+              <td class="num ${p.failed ? "fail" : ""}">${num(p.failed)}</td>
+            </tr>`)
+          .join("");
+
+        const coverageRows = report.coverage?.files ?? [];
+        el("coverage").querySelector("tbody").innerHTML = coverageRows
+          .map((file) => `
+            <tr>
+              <td><code>${file.path}</code></td>
+              <td>${bar(file.lines)}</td>
+              <td class="num">${file.lines}%</td>
+              <td class="num">${file.statements}%</td>
+              <td class="num">${file.branches}%</td>
+              <td class="num">${file.functions}%</td>
+            </tr>`)
+          .join("") || `<tr><td colspan="6">No coverage data in this report.</td></tr>`;
+
+        el("files").innerHTML = report.files
+          .map((file) => {
+            const failed = file.tests.filter((t) => t.status === "failed").length;
+            const tests = file.tests
+              .map((test) => `
+                <li class="${test.status}">
+                  <span class="dot">●</span>
+                  <span>${test.name}</span>
+                  <span class="ms">${ms(test.durationMs)}</span>
+                </li>
+                ${test.failureMessages.map((m) => `<pre class="failure">${m.replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"))}</pre>`).join("")}`)
+              .join("");
+            return `
+              <details ${failed ? "open" : ""}>
+                <summary>
+                  <span class="file">${file.path}</span>
+                  <span class="tag">${file.project}</span>
+                  <span class="meta">${file.tests.length} tests · ${ms(file.durationMs)} · <span class="${failed ? "fail" : "pass"}">${failed ? `${failed} failed` : "passed"}</span></span>
+                </summary>
+                <ul class="tests">${tests}</ul>
+              </details>`;
+          })
+          .join("");
+
+        el("status").hidden = true;
+        el("content").hidden = false;
+      } catch (cause) {
+        el("status").innerHTML =
+          `<strong>No report yet.</strong><br>` +
+          `Run <code>npm run test:report</code> and reload — it writes ` +
+          `<code>public/test-report.json</code>, which is gitignored, so a fresh ` +
+          `clone has none until the tests have run. (${cause.message})`;
+      }
+    </script>
+  </body>
+</html>

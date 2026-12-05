@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { storefrontFixture } from "@/lib/fixtures";
 import { FeaturedBrands } from "@/components/storefront/featured-brands";
 
 const meta = {
@@ -48,12 +49,16 @@ storefront.
 
 ## Data and links
 
-Reads \`featuredBrands\` from \`src/lib/data.ts\`. Every panel links to \`#\`; there
+Takes its cards as a prop, served by \`GET /api/brands\` from the \`brands\`
+table. \`tone\` is a hex value applied as an inline style — a colour that comes
+out of a database cannot be a Tailwind class, because the scanner only
+generates classes it can see in source. Every panel links to \`#\`; there
 are no brand pages.
         `,
       },
     },
   },
+  args: { brands: storefrontFixture.brands },
 } satisfies Meta<typeof FeaturedBrands>;
 
 export default meta;

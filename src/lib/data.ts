@@ -43,6 +43,9 @@ export type Brand = {
   title: string;
   label: string;
   emoji: string;
+  /** Card background as a hex value. Applied as an inline style, because a
+   * colour that comes out of the database cannot be a Tailwind class — the
+   * scanner only sees literals in source. */
   tone: string;
 };
 
@@ -51,25 +54,25 @@ export const featuredBrands: Brand[] = [
     label: "SNACKSHUB",
     title: "New Snacks Release",
     emoji: "🍿",
-    tone: "bg-[#6a4b9a]",
+    tone: "#6a4b9a",
   },
   {
     label: "TEA JOY",
     title: "Happy Tea 100% Organic. From $29.0",
     emoji: "🍵",
-    tone: "bg-[#5f9e8f]",
+    tone: "#5f9e8f",
   },
   {
     label: "SODA BRAND",
     title: "Sodic Can Box 24 Pieces – 30% OFF",
     emoji: "🥤",
-    tone: "bg-[#8fa3b0]",
+    tone: "#8fa3b0",
   },
   {
     label: "FARMART",
     title: "Fresh Meat Sausage. BUY 2 GET 1!",
     emoji: "🌭",
-    tone: "bg-[#8bab72]",
+    tone: "#8bab72",
   },
 ];
 

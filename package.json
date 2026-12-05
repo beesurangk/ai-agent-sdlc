@@ -2,22 +2,36 @@
   "name": "ai-agent-sdlc",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "vitest run",
+    "test:report": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=node_modules/.cache/farmart/vitest-raw.json ; node scripts/test-report.ts",
+    "test:report:pdf": "node scripts/export-test-report-pdf.ts",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "db:seed": "node scripts/seed.ts",
+    "predev": "npm run db:seed",
+    "prebuild": "npm run db:seed",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report"
   },
   "dependencies": {
     "@xyflow/react": "^13.0.3",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "latest",
+    "@playwright/test": "^1.65.2",
     "@storybook/addon-a11y": "^10.6.9",
     "@storybook/addon-docs": "^10.6.9",
     "@storybook/addon-mcp": "^10.6.9",
@@ -25,7 +39,7 @@
     "@storybook/nextjs-vite": "^10.6.9",
     "@tailwindcss/turbopack": "4.3.3",
     "@tailwindcss/vite": "^4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitest/browser-playwright": "^4",

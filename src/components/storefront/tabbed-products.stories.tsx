@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { TabbedProducts } from "@/components/storefront/tabbed-products";
-import {
-  bestSellerTabs,
-  bestSellers,
-  justLanding,
-} from "@/lib/data";
+import { storefrontFixture } from "@/lib/fixtures";
+
+const { tabs, bestSellers, justLanding } = storefrontFixture;
+
+/** Tabs for the stories that are about the strip rather than the data. */
+const named = (...names: string[]) =>
+  names.map((name) => ({ slug: name.toLowerCase().replace(/\W+/g, "-"), name }));
 
 const meta = {
   title: "Storefront/TabbedProducts",
@@ -106,7 +108,7 @@ type Story = StoryObj<typeof meta>;
 export const BestSellers: Story = {
   args: {
     title: "Best Seller Products",
-    tabs: bestSellerTabs,
+    tabs,
     products: bestSellers,
     featureFirst: true,
   },
@@ -116,7 +118,7 @@ export const BestSellers: Story = {
 export const JustLanding: Story = {
   args: {
     title: "Just Landing",
-    tabs: ["All", "Fruits", "Dairy", "Bakery"],
+    tabs: named("Fruits", "Dairy", "Bakery"),
     products: justLanding,
     featureFirst: false,
   },
@@ -134,8 +136,7 @@ export const JustLanding: Story = {
 export const ManyTabs: Story = {
   args: {
     title: "Everything In Store",
-    tabs: [
-      "All",
+    tabs: named(
       "Fruits",
       "Vegetables",
       "Dairy",
@@ -146,7 +147,7 @@ export const ManyTabs: Story = {
       "Household",
       "Personal Care",
       "Pet Supplies",
-    ],
+    ),
     products: bestSellers,
     featureFirst: false,
   },
@@ -154,7 +155,7 @@ export const ManyTabs: Story = {
     docs: {
       description: {
         story:
-          "Eleven tabs on a 1240px band. The row scrolls horizontally with the scrollbar hidden by `.no-scrollbar` — drag it sideways. Nothing wraps and nothing is dropped, which is the rule `DESIGN.md` sets for rails.",
+          "Ten categories plus `All` on a 1240px band. The row scrolls horizontally with the scrollbar hidden by `.no-scrollbar` — drag it sideways. Nothing wraps and nothing is dropped, which is the rule `DESIGN.md` sets for rails.",
       },
     },
   },
@@ -164,7 +165,7 @@ export const ManyTabs: Story = {
 export const FewProducts: Story = {
   args: {
     title: "Back In Stock",
-    tabs: ["All"],
+    tabs: [],
     products: bestSellers.slice(0, 2),
     featureFirst: true,
   },

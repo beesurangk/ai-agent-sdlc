@@ -6,7 +6,11 @@ import { StorefrontBands } from "@/components/storefront/storefront-bands";
 import { SiteFooter } from "@/components/storefront/site-footer";
 import { ProductDetailBody } from "@/components/product/product-detail-body";
 import { DesignSystemBody } from "@/components/design/design-system-body";
+import { ApiDocsBody } from "@/components/docs/api-docs-body";
+import { SearchBody } from "@/components/search/search-body";
 import { topSavers } from "@/lib/data";
+import { openApiDocument } from "@/lib/openapi";
+import { storefrontFixture } from "@/lib/fixtures";
 
 /**
  * What each node on `/overview` shows: the real page, not a drawing of one.
@@ -20,7 +24,7 @@ export function StorefrontPreview() {
   return (
     <>
       <SiteHeader />
-      <StorefrontBands />
+      <StorefrontBands data={storefrontFixture} />
       <SiteFooter />
     </>
   );
@@ -38,6 +42,82 @@ export function ProductPreview() {
 
 export function DesignPreview() {
   return <DesignSystemBody />;
+}
+
+/**
+ * `/search` with a query that matches, rendered from the fixtures rather than
+ * from SQLite — this file is a client component and the database is server
+ * side. The shape is the API's, because that is what the page receives.
+ */
+export function SearchPreview() {
+  const items = storefrontFixture.bestSellers.slice(0, 6).map((product) => ({
+    id: product.id,
+    brand: product.brand,
+    name: product.name,
+    emoji: product.emoji,
+    category: product.category,
+    rating: product.rating,
+    reviews: product.reviews,
+    price: { amount: Math.round(product.price * 100), currency: "USD" },
+    oldPrice: product.oldPrice
+      ? { amount: Math.round(product.oldPrice * 100), currency: "USD" }
+      : null,
+    discount: product.discount ?? null,
+    sold: product.sold,
+    stock: product.stock,
+    unit: product.unit ?? null,
+  }));
+
+  return (
+    <>
+      <SiteHeader />
+      <SearchBody
+        query={{ q: "fresh", category: "", sort: "relevance" }}
+        categories={storefrontFixture.categories.map((category) => ({
+          slug: category.slug,
+          name: category.name,
+          emoji: category.emoji,
+          productCount: 2,
+          featured: false,
+        }))}
+        items={items}
+        page={{ page: 1, limit: 12, total: items.length, hasMore: false }}
+      />
+      <SiteFooter />
+    </>
+  );
+}
+
+export function DocsPreview() {
+  return <ApiDocsBody />;
+}
+
+/**
+ * The two route handlers have no page to mount — a JSON response is not a
+ * component. These render the response itself, which is the honest preview:
+ * what you get if you open the URL.
+ */
+function JsonPreview({ body }: { body: string }) {
+  return (
+    <div className="h-full w-full overflow-hidden bg-white p-8">
+      <pre className="whitespace-pre-wrap font-mono text-[13px] leading-relaxed text-ink">
+        {body}
+      </pre>
+    </div>
+  );
+}
+
+const specExcerpt = `${JSON.stringify(openApiDocument, null, 2)
+  .split("\n")
+  .slice(0, 36)
+  .join("\n")}\n…`;
+
+export function OpenApiPreview() {
+  return <JsonPreview body={specExcerpt} />;
+}
+
+export function HelloPreview() {
+  return <JsonPreview body={'{ "message": "Hello World" }'} />;
 }
 
 /**
@@ -166,6 +246,10 @@ export const previews: Record<string, ComponentType> = {
   home: StorefrontPreview,
   product: ProductPreview,
   design: DesignPreview,
+  search: SearchPreview,
+  docs: DocsPreview,
+  openapi: OpenApiPreview,
+  hello: HelloPreview,
   overview: OverviewPreview,
   nowhere: NowherePreview,
 };
