@@ -54,14 +54,26 @@ export default defineConfig({
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
+  // Two engines, so an engine-specific break is caught rather than
+  // discovered by a visitor. WebKit needs `npx playwright install webkit`
+  // once; Chromium arrives with the Storybook project.
+  //
+  // Firefox is deliberately absent. Playwright 1.65.1 ships Firefox 159, and
+  // that build cannot start on macOS 27: every launch dies with "Could not
+  // find profile folder", with a forced reinstall and with a profile
+  // directory created by hand. The binary itself runs — `firefox --version`
+  // answers — so it is the build against this OS, not the install. Add the
+  // project back when a Playwright release fixes it:
+  //
+  //   { name: "firefox", use: { ...devices["Desktop Firefox"] } },
   projects: [
-    // One engine on purpose. Chromium is what the Storybook project already
-    // installs, and nothing here is engine-specific; adding Firefox and
-    // WebKit would triple the run for no coverage this repo needs. Add them
-    // with `npx playwright install firefox webkit` if that changes.
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "webkit",
+      use: { ...devices["Desktop Safari"] },
     },
   ],
   webServer: {

@@ -56,17 +56,30 @@ export function Dialog({
       );
       if (focusable.length === 0) return;
 
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
+      // Every Tab is handled here, and the next element is taken from the
+      // panel's own list rather than left to the browser.
+      //
+      // Intercepting only at the two ends was enough in Chromium, where the
+      // engine's tab order matches `FOCUSABLE`. It is not enough in Safari,
+      // which does not put a `<button>` in the tab order unless the reader
+      // has turned on full keyboard access: from the close button, one Tab
+      // skipped the whole footer and landed on a product link behind the
+      // scrim. `e2e/storefront.spec.ts` caught it, and the trap is now the
+      // component's own rather than the engine's.
+      event.preventDefault();
 
-      if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
+      const active = document.activeElement as HTMLElement | null;
+      const index = active ? focusable.indexOf(active) : -1;
+
+      if (index === -1) {
+        (event.shiftKey ? focusable[focusable.length - 1] : focusable[0])
+          .focus();
+        return;
       }
+
+      const step = event.shiftKey ? -1 : 1;
+      const next = (index + step + focusable.length) % focusable.length;
+      focusable[next].focus();
     },
     [onClose],
   );

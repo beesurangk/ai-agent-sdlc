@@ -129,9 +129,13 @@ test.describe("the Best Seller tab strip", () => {
 test.describe("the add-to-cart dialog", () => {
   const openDialog = async (page: import("@playwright/test").Page) => {
     await page.goto("/");
-    const trigger = page
-      .getByRole("button", { name: "Add To Cart" })
-      .first();
+    const trigger = page.getByRole("button", { name: "Add To Cart" }).first();
+    // Focus the trigger explicitly before clicking. WebKit does not focus a
+    // `<button>` on click — that is Safari's policy, not something the page
+    // can change — so without this the dialog would capture `<body>` as the
+    // element to restore to, and the test would be measuring the engine
+    // rather than the component.
+    await trigger.focus();
     await trigger.click();
     await expect(page.getByRole("dialog")).toBeVisible();
     return trigger;
@@ -148,13 +152,27 @@ test.describe("the add-to-cart dialog", () => {
       dialog.getByRole("heading", { name: "Added to your cart" }),
     ).toBeVisible();
 
-    // The first focusable element inside the panel takes focus on open.
+    // The first focusable element inside the panel takes focus on open. This
+    // is a programmatic `.focus()`, which every engine honours.
     await expect(dialog.locator(":focus")).toHaveCount(1);
 
-    // Tab round the whole panel: focus must never leave it.
+    // Tab round the whole panel: focus must never reach the page behind the
+    // scrim. Stated as "never outside" rather than "always inside", because
+    // WebKit does not Tab onto buttons unless the reader has turned on full
+    // keyboard access — there, focus stays on `<body>`, which is not an
+    // escape. A broken trap lands on a product card instead, and that fails
+    // here in every engine.
     for (let i = 0; i < 8; i += 1) {
       await page.keyboard.press("Tab");
-      await expect(dialog.locator(":focus")).toHaveCount(1);
+
+      const escaped = await page.evaluate(() => {
+        const panel = document.querySelector('[role="dialog"]');
+        const active = document.activeElement;
+        if (!panel || !active || active === document.body) return false;
+        return !panel.contains(active);
+      });
+
+      expect(escaped, `focus left the dialog on Tab ${i + 1}`).toBe(false);
     }
   });
 
@@ -178,7 +196,15 @@ test.describe("the add-to-cart dialog", () => {
   test("closes on Escape and returns focus to the trigger", async ({
     page,
   }) => {
-    const trigger = await openDialog(page);
+    await page.goto("/");
+    const trigger = page.getByRole("button", { name: "Add To Cart" }).first();
+
+    // Opened from the keyboard, which is the path a focus trap exists for,
+    // and the one path where every engine agrees the trigger holds focus:
+    // WebKit blurs a `<button>` on click but not on keyboard activation.
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toBeVisible();
 
     await page.keyboard.press("Escape");
 

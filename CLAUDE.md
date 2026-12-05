@@ -88,6 +88,24 @@ the catalogue, so the data under test is the data the seed produces —
 added to `src/lib/data.ts` means updating that file, not loosening the
 assertions.
 
+**Two engines run: `chromium` and `webkit`.** WebKit needs
+`npx playwright install webkit` once; Chromium arrives with the Storybook
+project. The second engine paid for itself immediately — it found a real
+focus-trap leak in `Dialog` that Chromium could not, because Safari keeps a
+`<button>` out of the tab order. Write a test against behaviour rather than
+against one engine's defaults: assert that focus never escapes the dialog,
+not that Tab lands on a particular button, and open a dialog from the
+keyboard when the test is about focus, because WebKit blurs a `<button>` on
+click and Chromium does not.
+
+**Firefox is deliberately absent from the project list.** Playwright 1.65.1
+ships Firefox 159, and that build cannot start on macOS 27: every launch
+dies with `Could not find profile folder`, through a forced reinstall and
+with a profile directory created by hand. The binary itself runs, so it is
+the build against this OS rather than the install. `playwright.config.ts`
+carries the project entry commented out, ready for the release that fixes
+it.
+
 **`test.fail()` marks a known gap**, and three of them are recorded. Such a
 test passes while the gap is open and turns the suite red the day it closes,
 so a fix cannot land unnoticed and a bug cannot be quietly encoded as
@@ -279,6 +297,8 @@ One component per file, with its `*.stories.tsx` next to it. The folder names ma
 Prefer composing the primitives over writing new card or header markup. Import them from the barrel — `@/components/ui` re-exports all six, so consumers need one import line — but have a primitive's own story and its siblings import the specific file (`@/components/ui/stars`) to keep the barrel out of the dependency graph where it would be circular.
 
 **`Dialog`** (`src/components/overlay/dialog.tsx`) is the only overlay. Its behaviour is part of the spec — Escape and scrim click close, focus is trapped and restored, body scroll locks — so use it rather than hand-rolling a modal. It is also the only component with a documented `focus-visible` ring.
+
+**The Tab handler owns the whole cycle**, rather than intercepting only at the first and last focusable element. The shorter version worked in Chromium, where the engine's tab order matches the `FOCUSABLE` query, and leaked in Safari, which keeps a `<button>` out of the tab order unless the reader has turned on full keyboard access: one Tab from the close button skipped the footer entirely and landed on a product link behind the scrim. `e2e/storefront.spec.ts` found it. Do not shorten it back.
 
 ## Storybook
 
