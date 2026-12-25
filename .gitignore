@@ -52,6 +52,7 @@ storybook-static
 !/.claude/skills/
 /.claude/skills/*
 !/.claude/skills/onboard/
+!/.claude/skills/project-map/
 # shared agent configuration: the plugins and hooks every clone should get.
 # settings.json names the hook script, so the two must travel together — a
 # committed hook with `onFailure: block` and no script on disk blocks every
